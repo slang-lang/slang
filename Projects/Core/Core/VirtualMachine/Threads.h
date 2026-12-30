@@ -4,6 +4,7 @@
 
 
 // Library includes
+#include <vector>
 #include <list>
 #include <map>
 
@@ -99,6 +100,7 @@ public:
 
 public:
 	Thread* createThread();
+	std::vector<Thread*> getThreads() const;
 	void deleteThread(ThreadId id);
 	Thread* getThread(ThreadId id) const;
 

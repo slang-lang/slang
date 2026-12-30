@@ -53,6 +53,7 @@ void LanguageTest::process()
 	TEST(testConstCorrectness3);
 	TEST(testConstCorrectness4);
 	TEST(testCopy);
+	TEST(testCycleCollection);
 	TEST(testCyclicReference);
 	TEST(testDefaultParameter);
 	TEST(testEnum);
@@ -65,6 +66,7 @@ void LanguageTest::process()
 	TEST(testIf);
 	TEST(testIncompleteBooleanEvaluation);
 	TEST(testInfixOperator);
+	TEST(testLongChainRelease);
 	TEST(testMethodOverloading);
 	TEST(testNamespaces);
 	TEST(testObjectEquality);
@@ -288,6 +290,20 @@ void LanguageTest::testCopy()
 	}
 }
 
+void LanguageTest::testCycleCollection()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/CycleCollection.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testCyclicReference()
 {
 	try {
@@ -437,6 +453,20 @@ void LanguageTest::testInfixOperator()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/InfixOperator.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testLongChainRelease()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/LongChainRelease.os");
 
 		// automatic success
 	}

@@ -199,6 +199,16 @@ unsigned int Threads::getNumThreads() const
 	return mThreads.size();
 }
 
+std::vector<Thread*> Threads::getThreads() const
+{
+	std::vector<Thread*> threads;
+	for ( const auto& thread : mThreads ) {
+		threads.push_back(thread.second);
+	}
+
+	return threads;
+}
+
 Thread* Threads::getThread(ThreadId id) const
 {
 	auto it = mThreads.find(id);

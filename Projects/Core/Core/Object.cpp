@@ -201,6 +201,31 @@ ControlFlow::E Object::Constructor(const ParameterList& params)
 	return controlflow;
 }
 
+void Object::collectReferences(std::vector<Reference>& references, std::vector<const Object*>& owned) const
+{
+	owned.push_back(this);
+
+	for ( const auto& symbol : mSymbols ) {
+		if ( symbol.first == IDENTIFIER_THIS ) {
+			continue;
+		}
+
+		auto* member = dynamic_cast<const Object*>(symbol.second);
+		if ( !member ) {
+			continue;
+		}
+
+		if ( member->mThis != member && member->mReference.isValid() ) {
+			// the member references another object
+			references.push_back(member->mReference);
+		}
+		else {
+			// the member is part of this object
+			member->collectReferences(references, owned);
+		}
+	}
+}
+
 void Object::defineMember(const std::string& name, Symbol* symbol)
 {
 	MethodScope::define(name, symbol);

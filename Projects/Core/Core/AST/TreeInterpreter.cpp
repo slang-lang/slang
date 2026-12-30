@@ -1181,6 +1181,11 @@ void TreeInterpreter::visitStatement(Statement *node)
 {
 	DEBUGGER( notify(getScope(), node->token()) );		// notify debugger
 
+	// between two statements is a safe point to free unreferenced cycles
+	if ( mMemory->isCycleCollectionDue() ) {
+		mMemory->collectCycles();
+	}
+
 	switch ( node->getStatementType() ) {
 		case Statement::StatementType::AssertStatement:
 			visitAssert(dynamic_cast<AssertStatement*>(node));

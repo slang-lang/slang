@@ -6,6 +6,7 @@
 // Library includes
 #include <map>
 #include <string>
+#include <vector>
 
 // Project includes
 #include <Core/Common/Attributes/Attributes.h>
@@ -78,6 +79,10 @@ public: // Symbol
 
 public:	// Type
 	bool isInstanceOf(const std::string& type) const;
+
+public:	// Cycle collection
+	// provides the references held by this object and all objects it owns
+	void collectReferences(std::vector<Reference>& references, std::vector<const Object*>& owned) const;
 
 public:	// Value
 	AtomicValue getValue() const;

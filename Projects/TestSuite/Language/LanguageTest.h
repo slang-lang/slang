@@ -46,6 +46,7 @@ private:	// Tests
 	void testConstCorrectness3();
 	void testConstCorrectness4();
 	void testCopy();
+	void testCycleCollection();
 	void testCyclicReference();
 	void testDefaultParameter();
 	void testEnum();
@@ -57,6 +58,7 @@ private:	// Tests
 	void testIf();
 	void testIncompleteBooleanEvaluation();
 	void testInfixOperator();
+	void testLongChainRelease();
 	void testMethodOverloading();
 	void testNamespaces();
 	void testObjectEquality();
