@@ -74,12 +74,18 @@ Runtime::ExceptionData& Thread::exception()
 
 void Thread::exception(Runtime::ExceptionData data)
 {
+	Runtime::ExceptionData previous = std::move(mExceptionData);
+	mExceptionData = data;
+
+	// Releasing the previous data object may execute a script destructor, which
+	// could use exceptions itself. Therefore we set our data again afterwards.
+	previous = Runtime::ExceptionData();
 	mExceptionData = std::move(data);
 }
 
 void Thread::exception(Runtime::Object* data, const Common::Position& position)
 {
-	mExceptionData = Runtime::ExceptionData(data, position, stackTrace());
+	exception(Runtime::ExceptionData(data, position, stackTrace()));
 }
 
 StackFrame* Thread::frame(FrameId frameId) const
@@ -191,6 +197,16 @@ void Threads::deleteThread(ThreadId id)
 unsigned int Threads::getNumThreads() const
 {
 	return mThreads.size();
+}
+
+std::vector<Thread*> Threads::getThreads() const
+{
+	std::vector<Thread*> threads;
+	for ( const auto& thread : mThreads ) {
+		threads.push_back(thread.second);
+	}
+
+	return threads;
 }
 
 Thread* Threads::getThread(ThreadId id) const

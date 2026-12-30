@@ -27,6 +27,9 @@ void Controller::deinit()
 {
 	assert(mPhase > Phase::Startup);
 
+	// run the destructors of unreferenced cycles while everything is still set up
+	mMemory->collectCycles();
+
 	delete mGlobalScope;
 	mGlobalScope = nullptr;
 

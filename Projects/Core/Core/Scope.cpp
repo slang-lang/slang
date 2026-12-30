@@ -3,6 +3,7 @@
 #include "Scope.h"
 
 // Library includes
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -209,7 +210,10 @@ void MethodScope::defineExternalMethod(const std::string& /*name*/, Common::Meth
 		throw Common::Exceptions::Exception("invalid method pointer provided");
 	}
 
-	mExternalMethods.insert(method);
+	// every method is only referenced once
+	if ( std::find(mExternalMethods.begin(), mExternalMethods.end(), method) == mExternalMethods.end() ) {
+		mExternalMethods.push_back(method);
+	}
 }
 
 void MethodScope::defineMethod(const std::string& name, Common::Method* method)
@@ -222,7 +226,7 @@ void MethodScope::defineMethod(const std::string& name, Common::Method* method)
 		throw Common::Exceptions::DuplicateIdentifier("duplicate method '" + method->getFullScopeName() + "(" + toString(method->provideSignature()) + ")' added with same signature");
 	}
 
-	mMethods.insert(method);
+	mMethods.push_back(method);
 }
 
 void MethodScope::deinit()
@@ -230,7 +234,7 @@ void MethodScope::deinit()
 	MethodCollection tmpMethods = mMethods;
 
 	for ( auto tmpMethod : tmpMethods ) {
-		mMethods.erase(tmpMethod);
+		mMethods.remove(tmpMethod);
 		delete tmpMethod;
 	}
 
@@ -414,10 +418,7 @@ void MethodScope::undefineMethod(Common::Method* method)
 
 	undefine(method->getName());
 
-	auto it = mMethods.find(method);
-	if ( it != mMethods.end() ) {
-		mMethods.erase(it);
-	}
+	mMethods.remove(method);
 }
 
 

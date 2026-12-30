@@ -46,6 +46,8 @@ public:
 	Runtime::Object& returnValue();
 
 	IScope* getScope() const;
+	// the scope this frame has been created with
+	IScope* getFrameScope() const { return mScope; }
 	void popScope();
 	void pushScope(IScope* scope, bool allowDelete, bool allowBreakAndContinue);
 

@@ -3,6 +3,7 @@
 #include "TreeInterpreter.h"
 
 // Library includes
+#include <memory>
 #include <cstring>
 
 // Project includes
@@ -290,7 +291,7 @@ void TreeInterpreter::evaluateMethodExpression(MethodExpression* exp, Runtime::O
 		auto* data = mRepository->createInstance(Runtime::StringType::TYPENAME, ANONYMOUS_OBJECT);
 		data->setValue( std::string("NullPointerException: ") + exp->mSymbolExpression->toString() );
 
-		mThread->exception() = Runtime::ExceptionData(data);
+		mThread->exception(Runtime::ExceptionData(data));
 
 		// notify our debugger that an exception has been thrown
 		DEBUGGER( notifyExceptionThrow(getScope(), Token()) );
@@ -359,12 +360,12 @@ void TreeInterpreter::evaluateScopeExpression(ScopeExpression* exp, Runtime::Obj
 	Runtime::Object left;
 	evaluate(exp->mLHS, &left);
 
-	pushScope(&left);
-
 	Runtime::Object right;
-	evaluate(exp->mRHS, &right);
+	{
+		ScopeGuard guard(*this, &left);
 
-	popScope();
+		evaluate(exp->mRHS, &right);
+	}
 
 	*result = right;
 }
@@ -435,7 +436,7 @@ void TreeInterpreter::evaluateSymbolExpression(SymbolExpression *exp, Runtime::O
 		auto* data = mRepository->createInstance(Runtime::StringType::TYPENAME, ANONYMOUS_OBJECT);
 		data->setValue( std::string("NullPointerException: ") + exp->toString() );
 
-		mThread->exception() = Runtime::ExceptionData(data);
+		mThread->exception(Runtime::ExceptionData(data));
 
 		// notify our debugger that an exception has been thrown
 		DEBUGGER( notifyExceptionThrow(getScope(), Token()) );
@@ -586,6 +587,8 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 
 	// initialize parameters & push scope
 	initialize(&scope, method->mergeParameters(params));
+	// declared after 'scope', so that the frame gets popped before its scope is destroyed
+	FrameGuard guard(*this);
 
 	// notify debugger
 	//DEBUGGER( notifyEnter( &scope, Core::Debugger::immediateBreakToken ) );
@@ -603,19 +606,21 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 		*result = mFrame->returnValue();
 	}
 
-	// finalize & pop scope
-	finalize();
-
 	return mControlFlow;
 }
 
-void TreeInterpreter::finalize()
+TreeInterpreter::FrameGuard::FrameGuard(TreeInterpreter& interpreter)
+: mInterpreter(interpreter)
+{
+}
+
+TreeInterpreter::FrameGuard::~FrameGuard()
 {
 	// unwind stack
-	mThread->popFrame();
+	mInterpreter.mThread->popFrame();
 
 	// reset current frame
-	mFrame = mThread->currentFrame();
+	mInterpreter.mFrame = mInterpreter.mThread->currentFrame();
 }
 
 MethodScope* TreeInterpreter::getEnclosingMethodScope(IScope *scope) const
@@ -712,11 +717,6 @@ void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
 	mThread->pushFrame(scope, TokenList(), params);
 	// set current frame
 	mFrame = mThread->currentFrame();
-}
-
-void TreeInterpreter::popScope()
-{
-	mFrame->popScope();
 }
 
 std::string TreeInterpreter::printExpression(Node* node) const
@@ -833,14 +833,21 @@ void TreeInterpreter::process(Statements* statements)
 	}
 }
 
-void TreeInterpreter::pushScope(IScope* scope)
+TreeInterpreter::ScopeGuard::ScopeGuard(TreeInterpreter& interpreter, IScope* scope)
+: mFrame(interpreter.mFrame)
 {
+	// without a given scope we create a new one, which we also have to delete again
 	bool allowDelete = !scope;
 	if ( allowDelete ) {
 		scope = new SymbolScope(mFrame->getScope());
 	}
 
 	mFrame->pushScope(scope, allowDelete, true);
+}
+
+TreeInterpreter::ScopeGuard::~ScopeGuard()
+{
+	mFrame->popScope();
 }
 
 Runtime::Object& TreeInterpreter::resolveLValue(IScope *scope, SymbolExpression *symbol, bool onlyCurrentScope, Visibility::E visibility) const
@@ -1001,10 +1008,11 @@ void TreeInterpreter::visitDelete(DeleteStatement* node)
 
 void TreeInterpreter::visitExit(ExitStatement* node)
 {
-	Runtime::Object* data = mRepository->createInstance(Runtime::Int32Type::TYPENAME, ANONYMOUS_OBJECT, PrototypeConstraints());
-	tryControl(evaluate(node->mExpression, data));
+	// owned by us until it gets handed over to the exception data
+	std::unique_ptr<Runtime::Object> data(mRepository->createInstance(Runtime::Int32Type::TYPENAME, ANONYMOUS_OBJECT, PrototypeConstraints()));
+	tryControl(evaluate(node->mExpression, data.get()));
 
-	mThread->exception(data, node->token().position());
+	mThread->exception(data.release(), node->token().position());
 
 	throw Runtime::ControlFlow::ExitProgram;
 }
@@ -1018,7 +1026,7 @@ void TreeInterpreter::visitExpression(Expression* expression)
 void TreeInterpreter::visitFor(ForStatement* node)
 {
 	// push new scope for loop variable
-	pushScope();
+	ScopeGuard guard(*this);
 
 	// execute initialization statement
 	visit(node->mInitialization);
@@ -1050,9 +1058,6 @@ void TreeInterpreter::visitFor(ForStatement* node)
 		// execute arbitrary iteration node type
 		visit(node->mIteration);
 	}
-
-	// pop scope to remove loop variable
-	popScope();
 }
 
 void TreeInterpreter::visitForeach(ForeachStatement* node)
@@ -1065,15 +1070,13 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 		Runtime::Object collection;
 		tryControl(evaluate(node->mCollectionExpression, &collection));
 
-		pushScope(&collection);
+		ScopeGuard guard(*this, &collection);
 
-			evaluateMethodExpression(node->mGetIteratorExpression, &iterator);
-
-		popScope();
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
 	}
 	else {
 		// an iterator has been provided instead of a collection
-		evaluateMethodExpression(node->mGetIteratorExpression, &iterator);
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
 	}
 
 	const TypeDeclaration* typeDeclaration = node->mTypeDeclaration;
@@ -1083,18 +1086,19 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 		// {
 		Runtime::Object condition;
 
-		pushScope(&iterator);
+		{
+			ScopeGuard guard(*this, &iterator);
 
-			evaluateMethodExpression(node->mHasNextExpression, &condition);
-
-		popScope();
+			tryControl(evaluateMethodExpression(node->mHasNextExpression, &condition));
+		}
 
 		if ( !isTrue(condition) ) {	// do we have more items to iterate over?
 			break;
 		}
 		// }
 
-		pushScope();	// push new scope for loop variable
+		{
+			ScopeGuard loopScope(*this);	// new scope for loop variable
 
 			// execute type declaration
 			// {
@@ -1104,19 +1108,18 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 			// }
 
 			// iterate over next item
-			pushScope(&iterator);
+			{
+				ScopeGuard guard(*this, &iterator);
 
-				evaluateMethodExpression(node->mNextExpression, loopVariable);
-
-			popScope();
+				tryControl(evaluateMethodExpression(node->mNextExpression, loopVariable));
+			}
 
 			// set mutability after initializing
 			loopVariable->setMutability(typeDeclaration->mIsConst ? Mutability::Const : Mutability::Modify);
 
 			// execute statement
 			visit(node->mStatement);
-
-		popScope();		// pop scope and remove loop variable
+		}
 
 		// check (and reset) control flow
 		switch ( mControlFlow ) {
@@ -1177,6 +1180,11 @@ void TreeInterpreter::visitReturn(ReturnStatement* node)
 void TreeInterpreter::visitStatement(Statement *node)
 {
 	DEBUGGER( notify(getScope(), node->token()) );		// notify debugger
+
+	// between two statements is a safe point to free unreferenced cycles
+	if ( mMemory->isCycleCollectionDue() ) {
+		mMemory->collectCycles();
+	}
 
 	switch ( node->getStatementType() ) {
 		case Statement::StatementType::AssertStatement:
@@ -1241,13 +1249,10 @@ void TreeInterpreter::visitStatement(Statement *node)
 void TreeInterpreter::visitStatements(Statements* node)
 {
 	// push a new scope
-	pushScope();
+	ScopeGuard guard(*this);
 
 	// execute compound statement
 	process(node);
-
-	// pop current scope
-	popScope();
 }
 
 void TreeInterpreter::visitSwitch(SwitchStatement* node)
@@ -1299,11 +1304,12 @@ void TreeInterpreter::visitThrow(ThrowStatement* node)
 {
 	// check if we are throwing new exception or if we're just rethrowing our previous one
 	if ( node->mExpression ) {
-		Runtime::Object* data = mRepository->createInstance(ANONYMOUS_OBJECT, ANONYMOUS_OBJECT, PrototypeConstraints());
-		tryControl(evaluate(node->mExpression, data));
+		// owned by us until it gets handed over to the exception data
+		std::unique_ptr<Runtime::Object> data(mRepository->createInstance(ANONYMOUS_OBJECT, ANONYMOUS_OBJECT, PrototypeConstraints()));
+		tryControl(evaluate(node->mExpression, data.get()));
 
 		// "throw" a new expression
-		mThread->exception(data, node->token().position());
+		mThread->exception(data.release(), node->token().position());
 	}
 
 	mControlFlow = Runtime::ControlFlow::Throw;
@@ -1324,8 +1330,10 @@ void TreeInterpreter::visitTry(TryStatement* node)
 			mControlFlow = Runtime::ControlFlow::Normal;
 		}
 
-		// get exception data
-		Runtime::Object* exception = mThread->exception().getData();
+		// get exception data; our copy keeps the data object alive, even if another
+		// exception gets thrown while we are still using it
+		const Runtime::ExceptionData exceptionData = mThread->exception();
+		Runtime::Object* exception = exceptionData.getData();
 
 		// determine correct catch-block (if a correct one exists)
 		for ( auto& stmt : node->mCatchStatements ) {
@@ -1336,7 +1344,7 @@ void TreeInterpreter::visitTry(TryStatement* node)
 			}
 
 			// push a new scope to be able to clean up the exception variable
-			pushScope();
+			ScopeGuard guard(*this);
 
 			// process exception type declaration (if present)
 			if ( stmt->mTypeDeclaration ) {
@@ -1355,9 +1363,6 @@ void TreeInterpreter::visitTry(TryStatement* node)
 
 			// execute statements of catch-block
 			visitStatements(stmt->mStatements);
-
-			// pop scope to get rid of the exception variable
-			popScope();
 
 			// only process one catch-block
 			break;

@@ -38,6 +38,7 @@ private:	// Tests
 	void testAssignment();
 	void testAttributes();
 	void testAtomicReference();
+	void testBaseObjectCleanup();
 	void testBooleanOperators();
 	void testComment();
 	void testConstCorrectness1();
@@ -45,14 +46,20 @@ private:	// Tests
 	void testConstCorrectness3();
 	void testConstCorrectness4();
 	void testCopy();
+	void testCycleCollection();
+	void testCyclicReference();
 	void testDefaultParameter();
 	void testEnum();
 	void testException();
 	void testFor();
 	void testForeach();
+	void testExceptionCleanup();
+	void testForeachException();
 	void testIf();
 	void testIncompleteBooleanEvaluation();
 	void testInfixOperator();
+	void testAbstractMethodOverride();
+	void testLongChainRelease();
 	void testMethodOverloading();
 	void testNamespaces();
 	void testObjectEquality();
@@ -62,6 +69,7 @@ private:	// Tests
 	void testPrint();
 	void testSanityChecker();
 	void testScope();
+	void testScopeCleanup();
 	void testStaticMethod();
 	void testSwitch();
 	void testThis();

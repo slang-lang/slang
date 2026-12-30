@@ -86,9 +86,23 @@ private:
 
 	// Scope stack
 	// {
+
+	// Pushes a scope on construction and pops it again on destruction, so that
+	// no 'return' or exception can leave it behind on the scope stack.
+	class ScopeGuard
+	{
+	public:
+		explicit ScopeGuard(TreeInterpreter& interpreter, IScope* scope = nullptr);
+		~ScopeGuard();
+
+		ScopeGuard(const ScopeGuard&) = delete;
+		ScopeGuard& operator=(const ScopeGuard&) = delete;
+
+	private:
+		StackFrame* mFrame;
+	};
+
 	inline IScope* getScope() const;
-	inline void popScope();
-	inline void pushScope(IScope* scope = nullptr);
 	// }
 
 	inline void evaluate(Node* exp, Runtime::Object* result);
@@ -116,7 +130,22 @@ private:
 	MethodSymbol* resolveMethod(IScope* scope, SymbolExpression* symbol, const ParameterList& params, Visibility::E visibility) const;
 
 private:	// Initialization
-	void finalize();
+
+	// Pops the stack frame created by 'initialize' on destruction, so that no
+	// exception can leave it behind.
+	class FrameGuard
+	{
+	public:
+		explicit FrameGuard(TreeInterpreter& interpreter);
+		~FrameGuard();
+
+		FrameGuard(const FrameGuard&) = delete;
+		FrameGuard& operator=(const FrameGuard&) = delete;
+
+	private:
+		TreeInterpreter& mInterpreter;
+	};
+
 	void initialize(IScope* scope, const ParameterList& params);
 
 private:	// Interpreter stuff

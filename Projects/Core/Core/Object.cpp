@@ -3,6 +3,7 @@
 #include "Object.h"
 
 // Library includes
+#include <algorithm>
 #include <utility>
 
 // Project includes
@@ -53,6 +54,16 @@ Object::~Object()
 {
 	if ( this != mThis ) {
 		Controller::Instance().memory()->remove(mReference);
+	}
+
+	// The base object is owned by the object which defines it. MethodScope skips it
+	// during cleanup, so we have to delete it here.
+	auto base = mSymbols.find(IDENTIFIER_BASE);
+	if ( base != mSymbols.end() ) {
+		auto* object = dynamic_cast<Object*>(base->second);
+		mSymbols.erase(base);
+
+		delete object;
 	}
 }
 
@@ -191,6 +202,31 @@ ControlFlow::E Object::Constructor(const ParameterList& params)
 	return controlflow;
 }
 
+void Object::collectReferences(std::vector<Reference>& references, std::vector<const Object*>& owned) const
+{
+	owned.push_back(this);
+
+	for ( const auto& symbol : mSymbols ) {
+		if ( symbol.first == IDENTIFIER_THIS ) {
+			continue;
+		}
+
+		auto* member = dynamic_cast<const Object*>(symbol.second);
+		if ( !member ) {
+			continue;
+		}
+
+		if ( member->mThis != member && member->mReference.isValid() ) {
+			// the member references another object
+			references.push_back(member->mReference);
+		}
+		else {
+			// the member is part of this object
+			member->collectReferences(references, owned);
+		}
+	}
+}
+
 void Object::defineMember(const std::string& name, Symbol* symbol)
 {
 	MethodScope::define(name, symbol);
@@ -201,10 +237,18 @@ void Object::defineMethod(const std::string& name, Common::Method* method)
 	// try to override abstract methods a.k.a. implement an interface method
 	auto* old = dynamic_cast<Common::Method*>(resolveMethod(method->getName(), method->provideSignature(), true, Visibility::Designtime));
 	if ( old && old->isAbstractMethod() ) {
-		auto* base = dynamic_cast<Object*>(resolve(IDENTIFIER_BASE, true, Visibility::Designtime));
-		base->undefineMethod(old);
+		// The abstract method can be declared by any ancestor, not only by the direct
+		// base. It has to be removed by the object which owns it, otherwise that
+		// object keeps a dangling pointer and deletes the method a second time.
+		auto* owner = dynamic_cast<Object*>(mThis);
+		while ( owner && std::find(owner->mMethods.begin(), owner->mMethods.end(), old) == owner->mMethods.end() ) {
+			owner = dynamic_cast<Object*>(owner->resolve(IDENTIFIER_BASE, true, Visibility::Designtime));
+		}
 
-		delete old;
+		if ( owner ) {
+			owner->undefineMethod(old);
+			delete old;
+		}
 	}
 
 	MethodScope::defineMethod(name, method);

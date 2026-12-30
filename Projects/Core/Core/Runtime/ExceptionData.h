@@ -4,6 +4,8 @@
 
 
 // Library includes
+#include <memory>
+#include <string>
 
 // Project includes
 #include <Core/Common/Position.h>
@@ -23,6 +25,7 @@ class ExceptionData
 {
 public:
 	ExceptionData();
+	// takes ownership of the given data object
 	explicit ExceptionData(Object* data, Common::Position position = Common::Position(), std::string stackTrace = "");
 
 public:
@@ -31,7 +34,8 @@ public:
 	const std::string& getStackTrace() const;
 
 private:
-	Object *mData;
+	// shared by all copies, deleted together with the last one
+	std::shared_ptr<Object> mData;
 	Common::Position mPosition;
 	std::string mStackTrace;
 };

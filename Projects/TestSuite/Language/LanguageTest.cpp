@@ -40,11 +40,13 @@ LanguageTest::LanguageTest( const Utils::Common::ILogger* p )
 
 void LanguageTest::process()
 {
+	TEST(testAbstractMethodOverride);
 	TEST(testAbstractObject);
 	TEST(testAssert);
 	TEST(testAssignment);
 	TEST(testAttributes);
 	TEST(testAtomicReference);
+	TEST(testBaseObjectCleanup);
 	TEST(testBooleanOperators);
 	TEST(testComment);
 	TEST(testConstCorrectness1);
@@ -52,15 +54,20 @@ void LanguageTest::process()
 	TEST(testConstCorrectness3);
 	TEST(testConstCorrectness4);
 	TEST(testCopy);
+	TEST(testCycleCollection);
+	TEST(testCyclicReference);
 	TEST(testDefaultParameter);
 	TEST(testEnum);
 	TEST(testException);
+	TEST(testExceptionCleanup);
 	TEST(testFor);
+	TEST(testForeachException);
 	//TEST(testForeach); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
 	TEST(GlobalVariableTest);
 	TEST(testIf);
 	TEST(testIncompleteBooleanEvaluation);
 	TEST(testInfixOperator);
+	TEST(testLongChainRelease);
 	TEST(testMethodOverloading);
 	TEST(testNamespaces);
 	TEST(testObjectEquality);
@@ -70,6 +77,7 @@ void LanguageTest::process()
 	TEST(testPrint);
 	TEST(testSanityChecker);
 	TEST(testScope);
+	TEST(testScopeCleanup);
 	TEST(testStaticMethod);
 	TEST(testSwitch);
 	TEST(testThis);
@@ -162,6 +170,20 @@ void LanguageTest::testAtomicReference()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/AtomicReference.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testBaseObjectCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/BaseObjectCleanup.os");
 
 		// automatic success
 	}
@@ -268,6 +290,35 @@ void LanguageTest::testCopy()
 		TFAIL(e.what());
 	}
 }
+
+void LanguageTest::testCycleCollection()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/CycleCollection.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testCyclicReference()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/CyclicReference.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testDefaultParameter()
 {
 	try {
@@ -310,6 +361,20 @@ void LanguageTest::testException()
 	}
 }
 
+void LanguageTest::testExceptionCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ExceptionCleanup.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testFor()
 {
 	try {
@@ -333,6 +398,20 @@ void LanguageTest::testForeach()
 		vm.addExtension(new Extensions::System::SystemExtension());
 #endif
 		vm.runScriptFromFile("Tests/Language/ForeachTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testForeachException()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ForeachException.os");
 
 		// automatic success
 	}
@@ -375,6 +454,34 @@ void LanguageTest::testInfixOperator()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/InfixOperator.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testAbstractMethodOverride()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/AbstractMethodOverride.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testLongChainRelease()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/LongChainRelease.os");
 
 		// automatic success
 	}
@@ -505,6 +612,20 @@ void LanguageTest::testScope()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/ScopeTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testScopeCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ScopeCleanup.os");
 
 		// automatic success
 	}
