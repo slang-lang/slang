@@ -7,6 +7,7 @@
 #include <cstring>
 
 // Project includes
+#include <Core/Common/CallScope.h>
 #include <Core/Common/Exceptions.h>
 #include <Core/Common/Method.h>
 #include <Core/Common/Namespace.h>
@@ -578,7 +579,7 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 		throw Common::Exceptions::AbstractException("cannot execute abstract method '" + method->getFullScopeName() + "'");
 	}
 
-	Common::Method scope(*method, true);
+	Common::CallScope scope(method);
 
 	// assign this pointer and add to scope
 	if ( self ) {

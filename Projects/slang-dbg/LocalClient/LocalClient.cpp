@@ -11,6 +11,7 @@
 #include <Common/Settings.h>
 #include <Core/AST/TreeLineBuffer.h>
 #include <Core/AST/PrintVisitor.h>
+#include <Core/Common/CallScope.h>
 #include <Core/Common/Method.h>
 #include <Core/Common/Namespace.h>
 #include <Core/Designtime/Parser/Tokenizer.h>
@@ -453,9 +454,9 @@ Common::Method* LocalClient::getMethodFromScope( IScope *scope )
 {
 	while (  scope  ) {
 		if (  scope->getScopeType() == IScope::IType::NamedScope  ) {
-			auto* result = dynamic_cast<Common::Method*>( scope );
-			if (  result  ) {
-				return result;
+			auto* call = dynamic_cast<Common::CallScope*>( scope );
+			if (  call  ) {
+				return call->getMethod();
 			}
 		}
 
