@@ -3,6 +3,7 @@
 #include "TreeInterpreter.h"
 
 // Library includes
+#include <memory>
 #include <cstring>
 
 // Project includes
@@ -290,7 +291,7 @@ void TreeInterpreter::evaluateMethodExpression(MethodExpression* exp, Runtime::O
 		auto* data = mRepository->createInstance(Runtime::StringType::TYPENAME, ANONYMOUS_OBJECT);
 		data->setValue( std::string("NullPointerException: ") + exp->mSymbolExpression->toString() );
 
-		mThread->exception() = Runtime::ExceptionData(data);
+		mThread->exception(Runtime::ExceptionData(data));
 
 		// notify our debugger that an exception has been thrown
 		DEBUGGER( notifyExceptionThrow(getScope(), Token()) );
@@ -435,7 +436,7 @@ void TreeInterpreter::evaluateSymbolExpression(SymbolExpression *exp, Runtime::O
 		auto* data = mRepository->createInstance(Runtime::StringType::TYPENAME, ANONYMOUS_OBJECT);
 		data->setValue( std::string("NullPointerException: ") + exp->toString() );
 
-		mThread->exception() = Runtime::ExceptionData(data);
+		mThread->exception(Runtime::ExceptionData(data));
 
 		// notify our debugger that an exception has been thrown
 		DEBUGGER( notifyExceptionThrow(getScope(), Token()) );
@@ -1007,10 +1008,11 @@ void TreeInterpreter::visitDelete(DeleteStatement* node)
 
 void TreeInterpreter::visitExit(ExitStatement* node)
 {
-	Runtime::Object* data = mRepository->createInstance(Runtime::Int32Type::TYPENAME, ANONYMOUS_OBJECT, PrototypeConstraints());
-	tryControl(evaluate(node->mExpression, data));
+	// owned by us until it gets handed over to the exception data
+	std::unique_ptr<Runtime::Object> data(mRepository->createInstance(Runtime::Int32Type::TYPENAME, ANONYMOUS_OBJECT, PrototypeConstraints()));
+	tryControl(evaluate(node->mExpression, data.get()));
 
-	mThread->exception(data, node->token().position());
+	mThread->exception(data.release(), node->token().position());
 
 	throw Runtime::ControlFlow::ExitProgram;
 }
@@ -1297,11 +1299,12 @@ void TreeInterpreter::visitThrow(ThrowStatement* node)
 {
 	// check if we are throwing new exception or if we're just rethrowing our previous one
 	if ( node->mExpression ) {
-		Runtime::Object* data = mRepository->createInstance(ANONYMOUS_OBJECT, ANONYMOUS_OBJECT, PrototypeConstraints());
-		tryControl(evaluate(node->mExpression, data));
+		// owned by us until it gets handed over to the exception data
+		std::unique_ptr<Runtime::Object> data(mRepository->createInstance(ANONYMOUS_OBJECT, ANONYMOUS_OBJECT, PrototypeConstraints()));
+		tryControl(evaluate(node->mExpression, data.get()));
 
 		// "throw" a new expression
-		mThread->exception(data, node->token().position());
+		mThread->exception(data.release(), node->token().position());
 	}
 
 	mControlFlow = Runtime::ControlFlow::Throw;
@@ -1322,8 +1325,10 @@ void TreeInterpreter::visitTry(TryStatement* node)
 			mControlFlow = Runtime::ControlFlow::Normal;
 		}
 
-		// get exception data
-		Runtime::Object* exception = mThread->exception().getData();
+		// get exception data; our copy keeps the data object alive, even if another
+		// exception gets thrown while we are still using it
+		const Runtime::ExceptionData exceptionData = mThread->exception();
+		Runtime::Object* exception = exceptionData.getData();
 
 		// determine correct catch-block (if a correct one exists)
 		for ( auto& stmt : node->mCatchStatements ) {

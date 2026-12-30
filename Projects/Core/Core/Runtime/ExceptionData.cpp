@@ -15,7 +15,6 @@ namespace Runtime {
 
 
 ExceptionData::ExceptionData()
-: mData( nullptr )
 {
 }
 
@@ -28,7 +27,7 @@ ExceptionData::ExceptionData(Object* data, Common::Position position, std::strin
 
 Object* ExceptionData::getData() const
 {
-	return mData;
+	return mData.get();
 }
 
 const Common::Position& ExceptionData::getPosition() const

@@ -57,6 +57,7 @@ void LanguageTest::process()
 	TEST(testDefaultParameter);
 	TEST(testEnum);
 	TEST(testException);
+	TEST(testExceptionCleanup);
 	TEST(testFor);
 	TEST(testForeachException);
 	//TEST(testForeach); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
@@ -334,6 +335,20 @@ void LanguageTest::testException()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/ExceptionTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testExceptionCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ExceptionCleanup.os");
 
 		// automatic success
 	}
