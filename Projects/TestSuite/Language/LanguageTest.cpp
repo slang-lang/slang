@@ -58,6 +58,7 @@ void LanguageTest::process()
 	TEST(testEnum);
 	TEST(testException);
 	TEST(testFor);
+	TEST(testForeachException);
 	//TEST(testForeach); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
 	TEST(GlobalVariableTest);
 	TEST(testIf);
@@ -72,6 +73,7 @@ void LanguageTest::process()
 	TEST(testPrint);
 	TEST(testSanityChecker);
 	TEST(testScope);
+	TEST(testScopeCleanup);
 	TEST(testStaticMethod);
 	TEST(testSwitch);
 	TEST(testThis);
@@ -373,6 +375,20 @@ void LanguageTest::testForeach()
 	}
 }
 
+void LanguageTest::testForeachException()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ForeachException.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testIf()
 {
 	try {
@@ -536,6 +552,20 @@ void LanguageTest::testScope()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/ScopeTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testScopeCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ScopeCleanup.os");
 
 		// automatic success
 	}

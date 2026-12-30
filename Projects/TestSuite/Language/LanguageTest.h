@@ -52,6 +52,7 @@ private:	// Tests
 	void testException();
 	void testFor();
 	void testForeach();
+	void testForeachException();
 	void testIf();
 	void testIncompleteBooleanEvaluation();
 	void testInfixOperator();
@@ -64,6 +65,7 @@ private:	// Tests
 	void testPrint();
 	void testSanityChecker();
 	void testScope();
+	void testScopeCleanup();
 	void testStaticMethod();
 	void testSwitch();
 	void testThis();

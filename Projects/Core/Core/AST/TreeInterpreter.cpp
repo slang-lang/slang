@@ -359,12 +359,12 @@ void TreeInterpreter::evaluateScopeExpression(ScopeExpression* exp, Runtime::Obj
 	Runtime::Object left;
 	evaluate(exp->mLHS, &left);
 
-	pushScope(&left);
-
 	Runtime::Object right;
-	evaluate(exp->mRHS, &right);
+	{
+		ScopeGuard guard(*this, &left);
 
-	popScope();
+		evaluate(exp->mRHS, &right);
+	}
 
 	*result = right;
 }
@@ -586,6 +586,8 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 
 	// initialize parameters & push scope
 	initialize(&scope, method->mergeParameters(params));
+	// declared after 'scope', so that the frame gets popped before its scope is destroyed
+	FrameGuard guard(*this);
 
 	// notify debugger
 	//DEBUGGER( notifyEnter( &scope, Core::Debugger::immediateBreakToken ) );
@@ -603,19 +605,21 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 		*result = mFrame->returnValue();
 	}
 
-	// finalize & pop scope
-	finalize();
-
 	return mControlFlow;
 }
 
-void TreeInterpreter::finalize()
+TreeInterpreter::FrameGuard::FrameGuard(TreeInterpreter& interpreter)
+: mInterpreter(interpreter)
+{
+}
+
+TreeInterpreter::FrameGuard::~FrameGuard()
 {
 	// unwind stack
-	mThread->popFrame();
+	mInterpreter.mThread->popFrame();
 
 	// reset current frame
-	mFrame = mThread->currentFrame();
+	mInterpreter.mFrame = mInterpreter.mThread->currentFrame();
 }
 
 MethodScope* TreeInterpreter::getEnclosingMethodScope(IScope *scope) const
@@ -712,11 +716,6 @@ void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
 	mThread->pushFrame(scope, TokenList(), params);
 	// set current frame
 	mFrame = mThread->currentFrame();
-}
-
-void TreeInterpreter::popScope()
-{
-	mFrame->popScope();
 }
 
 std::string TreeInterpreter::printExpression(Node* node) const
@@ -833,14 +832,21 @@ void TreeInterpreter::process(Statements* statements)
 	}
 }
 
-void TreeInterpreter::pushScope(IScope* scope)
+TreeInterpreter::ScopeGuard::ScopeGuard(TreeInterpreter& interpreter, IScope* scope)
+: mFrame(interpreter.mFrame)
 {
+	// without a given scope we create a new one, which we also have to delete again
 	bool allowDelete = !scope;
 	if ( allowDelete ) {
 		scope = new SymbolScope(mFrame->getScope());
 	}
 
 	mFrame->pushScope(scope, allowDelete, true);
+}
+
+TreeInterpreter::ScopeGuard::~ScopeGuard()
+{
+	mFrame->popScope();
 }
 
 Runtime::Object& TreeInterpreter::resolveLValue(IScope *scope, SymbolExpression *symbol, bool onlyCurrentScope, Visibility::E visibility) const
@@ -1018,7 +1024,7 @@ void TreeInterpreter::visitExpression(Expression* expression)
 void TreeInterpreter::visitFor(ForStatement* node)
 {
 	// push new scope for loop variable
-	pushScope();
+	ScopeGuard guard(*this);
 
 	// execute initialization statement
 	visit(node->mInitialization);
@@ -1050,9 +1056,6 @@ void TreeInterpreter::visitFor(ForStatement* node)
 		// execute arbitrary iteration node type
 		visit(node->mIteration);
 	}
-
-	// pop scope to remove loop variable
-	popScope();
 }
 
 void TreeInterpreter::visitForeach(ForeachStatement* node)
@@ -1065,15 +1068,13 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 		Runtime::Object collection;
 		tryControl(evaluate(node->mCollectionExpression, &collection));
 
-		pushScope(&collection);
+		ScopeGuard guard(*this, &collection);
 
-			evaluateMethodExpression(node->mGetIteratorExpression, &iterator);
-
-		popScope();
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
 	}
 	else {
 		// an iterator has been provided instead of a collection
-		evaluateMethodExpression(node->mGetIteratorExpression, &iterator);
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
 	}
 
 	const TypeDeclaration* typeDeclaration = node->mTypeDeclaration;
@@ -1083,18 +1084,19 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 		// {
 		Runtime::Object condition;
 
-		pushScope(&iterator);
+		{
+			ScopeGuard guard(*this, &iterator);
 
-			evaluateMethodExpression(node->mHasNextExpression, &condition);
-
-		popScope();
+			tryControl(evaluateMethodExpression(node->mHasNextExpression, &condition));
+		}
 
 		if ( !isTrue(condition) ) {	// do we have more items to iterate over?
 			break;
 		}
 		// }
 
-		pushScope();	// push new scope for loop variable
+		{
+			ScopeGuard loopScope(*this);	// new scope for loop variable
 
 			// execute type declaration
 			// {
@@ -1104,19 +1106,18 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 			// }
 
 			// iterate over next item
-			pushScope(&iterator);
+			{
+				ScopeGuard guard(*this, &iterator);
 
-				evaluateMethodExpression(node->mNextExpression, loopVariable);
-
-			popScope();
+				tryControl(evaluateMethodExpression(node->mNextExpression, loopVariable));
+			}
 
 			// set mutability after initializing
 			loopVariable->setMutability(typeDeclaration->mIsConst ? Mutability::Const : Mutability::Modify);
 
 			// execute statement
 			visit(node->mStatement);
-
-		popScope();		// pop scope and remove loop variable
+		}
 
 		// check (and reset) control flow
 		switch ( mControlFlow ) {
@@ -1241,13 +1242,10 @@ void TreeInterpreter::visitStatement(Statement *node)
 void TreeInterpreter::visitStatements(Statements* node)
 {
 	// push a new scope
-	pushScope();
+	ScopeGuard guard(*this);
 
 	// execute compound statement
 	process(node);
-
-	// pop current scope
-	popScope();
 }
 
 void TreeInterpreter::visitSwitch(SwitchStatement* node)
@@ -1336,7 +1334,7 @@ void TreeInterpreter::visitTry(TryStatement* node)
 			}
 
 			// push a new scope to be able to clean up the exception variable
-			pushScope();
+			ScopeGuard guard(*this);
 
 			// process exception type declaration (if present)
 			if ( stmt->mTypeDeclaration ) {
@@ -1355,9 +1353,6 @@ void TreeInterpreter::visitTry(TryStatement* node)
 
 			// execute statements of catch-block
 			visitStatements(stmt->mStatements);
-
-			// pop scope to get rid of the exception variable
-			popScope();
 
 			// only process one catch-block
 			break;
