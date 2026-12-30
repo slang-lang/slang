@@ -54,6 +54,7 @@ private:	// Tests
 	void testFor();
 	void testForeach();
 	void testExceptionCleanup();
+	void testDefaultParameters();
 	void testForeachException();
 	void testIf();
 	void testIncompleteBooleanEvaluation();

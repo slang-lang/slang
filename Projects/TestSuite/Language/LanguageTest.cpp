@@ -61,6 +61,7 @@ void LanguageTest::process()
 	TEST(testException);
 	TEST(testExceptionCleanup);
 	TEST(testFor);
+	TEST(testDefaultParameters);
 	TEST(testForeachException);
 	//TEST(testForeach); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
 	TEST(GlobalVariableTest);
@@ -398,6 +399,20 @@ void LanguageTest::testForeach()
 		vm.addExtension(new Extensions::System::SystemExtension());
 #endif
 		vm.runScriptFromFile("Tests/Language/ForeachTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testDefaultParameters()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/DefaultParameters.os");
 
 		// automatic success
 	}

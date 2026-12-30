@@ -37,7 +37,8 @@ public:
 	typedef std::list<Scope> Scopes;
 
 public:
-	StackFrame(unsigned long level, IScope* scope, ParameterList params);
+	// the frame keeps a reference to params, they have to outlive it
+	StackFrame(unsigned long level, IScope* scope, const ParameterList& params);
 	~StackFrame();
 
 public:
@@ -62,7 +63,7 @@ private:
 
 private:
 	unsigned int mLevel;
-	ParameterList mParameters;
+	const ParameterList& mParameters;
 	Runtime::Object mReturnValue;
 	IScope* mScope;
 	Scopes mScopeStack;

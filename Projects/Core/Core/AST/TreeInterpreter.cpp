@@ -587,7 +587,10 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 	}
 
 	// initialize parameters & push scope
-	initialize(&scope, method->mergeParameters(params));
+	if ( !method->isSignatureValid(params) ) {
+		throw Common::Exceptions::ParameterCountMismatch("incorrect number or type of parameters");
+	}
+	initialize(&scope, method->provideSignature(), params);
 	// declared after 'scope', so that the frame gets popped before its scope is destroyed
 	FrameGuard guard(*this);
 
@@ -689,10 +692,15 @@ inline IScope* TreeInterpreter::getScope() const
 	return mFrame->getScope();
 }
 
-void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
+void TreeInterpreter::initialize(IScope* scope, const ParameterList& signature, const ParameterList& params)
 {
+	auto passed = params.begin();
+
 	// add parameters as locale variables
-	for ( const auto& param : params ) {
+	for ( const auto& param : signature ) {
+		// the arguments are positional, so there might be none left for this parameter
+		const Parameter* argument = passed != params.end() ? &*passed++ : nullptr;
+
 		if ( param.name().empty() ) {
 			// skip unnamed parameters
 			continue;
@@ -702,20 +710,20 @@ void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
 
 		object->setMutability(param.mutability());
 
-		if ( param.reference().isValid() ) {
+		if ( argument && argument->reference().isValid() ) {
 			object->setIsReference(true);
-			object->assign(*mMemory->get(param.reference()));
+			object->assign(*mMemory->get(argument->reference()));
 		}
 		else {
 			object->setIsReference(false);
-			object->setValue(param.value());
+			object->setValue(argument ? argument->value() : param.value());
 		}
 
 		scope->define(param.name(), object);
 	}
 
-	// record stack
-	mThread->pushFrame(scope, TokenList(), params);
+	// record stack, the signature belongs to the method and outlives the frame
+	mThread->pushFrame(scope, TokenList(), signature);
 	// set current frame
 	mFrame = mThread->currentFrame();
 }
