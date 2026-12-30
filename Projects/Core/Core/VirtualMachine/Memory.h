@@ -69,6 +69,7 @@ private:
 	typedef std::list<Runtime::Reference> ReferenceList;
 
 	static const size_t MIN_THRESHOLD = 1000;
+	static const unsigned int MAX_DELETE_DEPTH = 100;
 
 private:
 	Memory( Memory const& ) = delete;
@@ -86,12 +87,13 @@ private:
 
 	// cycle collection
 	size_t mAllocations;		// objects created since the last collection
-	size_t mThreshold;			// number of allocations which triggers a collection
+	ReferenceList* mDeferred;	// objects which the innermost deletion still has to process
 	unsigned int mDeleteDepth;	// number of objects which are currently being deleted
-	ReferenceList* mReleased;	// set while the members of an object get released
-	bool mIsCollecting;
 	ReferenceSet mDestructed;	// destructor already executed by the collector
 	ReferenceSet mDying;		// objects which are being deleted by the collector
+	bool mIsCollecting;
+	ReferenceList* mReleased;	// set while the members of an object get released
+	size_t mThreshold;			// number of allocations which triggers a collection
 };
 
 

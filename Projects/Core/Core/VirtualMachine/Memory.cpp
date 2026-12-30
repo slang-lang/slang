@@ -27,10 +27,11 @@ Memory::Memory()
 : mNextAddress(1),
   mIsShuttingDown(false),
   mAllocations(0),
-  mThreshold(MIN_THRESHOLD),
+  mDeferred(nullptr),
   mDeleteDepth(0),
+  mIsCollecting(false),
   mReleased(nullptr),
-  mIsCollecting(false)
+  mThreshold(MIN_THRESHOLD)
 {
 }
 
@@ -244,7 +245,23 @@ void Memory::deleteObject(const Runtime::Reference& ref)
 		return;
 	}
 
+	// A destructor can release further objects, which deletes them while it is
+	// still running. That is a recursion as well, so beyond a certain depth these
+	// objects have to wait until the running destructor is done.
+	if ( mDeferred && mDeleteDepth >= MAX_DELETE_DEPTH ) {
+		mDeferred->push_back(ref);
+		return;
+	}
+
 	ReferenceList pending{ ref };
+
+	// a destructor might throw, so restore the previous list in any case
+	struct DeferredGuard {
+		ReferenceList*& mList;
+		ReferenceList* mPrevious;
+		~DeferredGuard() { mList = mPrevious; }
+	} guard{ mDeferred, mDeferred };
+	mDeferred = &pending;
 
 	while ( !pending.empty() ) {
 		const Runtime::Reference current = pending.front();
@@ -257,7 +274,11 @@ void Memory::deleteObject(const Runtime::Reference& ref)
 
 		// delete it if it's valid ...
 		if ( it->second.mObject ) {
-			mDeleteDepth++;
+			struct DepthGuard {
+				unsigned int& mDepth;
+				explicit DepthGuard(unsigned int& depth) : mDepth(depth) { mDepth++; }
+				~DepthGuard() { mDepth--; }
+			} depth(mDeleteDepth);
 
 			// the cycle collector might have executed the destructor already
 			if ( mDestructed.erase(current) == 0 ) {
@@ -271,8 +292,6 @@ void Memory::deleteObject(const Runtime::Reference& ref)
 
 			// the members come next, to keep the order of a recursive deletion
 			pending.splice(pending.begin(), released);
-
-			mDeleteDepth--;
 		}
 
 		// ... and remove the address from memory
