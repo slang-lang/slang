@@ -21,7 +21,8 @@ namespace Slang {
 
 
 Memory::Memory()
-: mNextAddress(1)
+: mNextAddress(1),
+  mIsShuttingDown(false)
 {
 }
 
@@ -32,6 +33,9 @@ Memory::~Memory()
 
 void Memory::add(const Runtime::Reference& ref)
 {
+	if ( mIsShuttingDown ) {
+		return;
+	}
 	if ( !ref.isValid() ) {
 		// cannot add address 0
 		return;
@@ -47,6 +51,11 @@ void Memory::add(const Runtime::Reference& ref)
 
 void Memory::deinit()
 {
+	// Every object gets deleted here, so reference counting has to stop: otherwise
+	// the destructor of one object could delete others (or, in case of a reference
+	// cycle, itself) a second time while we are iterating over them.
+	mIsShuttingDown = true;
+
 	for ( auto& it : mMemory ) {
 		/*
 		if( it.second.mObject ) {
@@ -93,6 +102,7 @@ Runtime::Object* Memory::get(const Runtime::Reference& ref) const
 
 void Memory::init()
 {
+	mIsShuttingDown = false;
 }
 
 const Runtime::Reference& Memory::newObject(Runtime::Object* obj)
@@ -109,6 +119,9 @@ const Runtime::Reference& Memory::newObject(Runtime::Object* obj)
 
 void Memory::remove(const Runtime::Reference& ref)
 {
+	if ( mIsShuttingDown ) {
+		return;
+	}
 	if ( !ref.isValid() ) {
 		// cannot delete address 0
 		return;

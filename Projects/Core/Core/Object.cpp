@@ -54,6 +54,16 @@ Object::~Object()
 	if ( this != mThis ) {
 		Controller::Instance().memory()->remove(mReference);
 	}
+
+	// The base object is owned by the object which defines it. MethodScope skips it
+	// during cleanup, so we have to delete it here.
+	auto base = mSymbols.find(IDENTIFIER_BASE);
+	if ( base != mSymbols.end() ) {
+		auto* object = dynamic_cast<Object*>(base->second);
+		mSymbols.erase(base);
+
+		delete object;
+	}
 }
 
 Object& Object::operator= (const Object& other)

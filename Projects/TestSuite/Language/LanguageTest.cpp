@@ -45,6 +45,7 @@ void LanguageTest::process()
 	TEST(testAssignment);
 	TEST(testAttributes);
 	TEST(testAtomicReference);
+	TEST(testBaseObjectCleanup);
 	TEST(testBooleanOperators);
 	TEST(testComment);
 	TEST(testConstCorrectness1);
@@ -52,6 +53,7 @@ void LanguageTest::process()
 	TEST(testConstCorrectness3);
 	TEST(testConstCorrectness4);
 	TEST(testCopy);
+	TEST(testCyclicReference);
 	TEST(testDefaultParameter);
 	TEST(testEnum);
 	TEST(testException);
@@ -171,6 +173,20 @@ void LanguageTest::testAtomicReference()
 	}
 }
 
+void LanguageTest::testBaseObjectCleanup()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/BaseObjectCleanup.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testBooleanOperators()
 {
 	try {
@@ -268,6 +284,21 @@ void LanguageTest::testCopy()
 		TFAIL(e.what());
 	}
 }
+
+void LanguageTest::testCyclicReference()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/CyclicReference.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void LanguageTest::testDefaultParameter()
 {
 	try {

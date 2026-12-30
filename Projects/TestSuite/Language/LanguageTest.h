@@ -38,6 +38,7 @@ private:	// Tests
 	void testAssignment();
 	void testAttributes();
 	void testAtomicReference();
+	void testBaseObjectCleanup();
 	void testBooleanOperators();
 	void testComment();
 	void testConstCorrectness1();
@@ -45,6 +46,7 @@ private:	// Tests
 	void testConstCorrectness3();
 	void testConstCorrectness4();
 	void testCopy();
+	void testCyclicReference();
 	void testDefaultParameter();
 	void testEnum();
 	void testException();

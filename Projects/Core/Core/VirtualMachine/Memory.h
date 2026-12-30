@@ -67,6 +67,7 @@ private:
 private:
 	MemoryMap mMemory;
 	Runtime::MemoryId mNextAddress;
+	bool mIsShuttingDown;
 };
 
 
