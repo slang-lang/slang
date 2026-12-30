@@ -213,6 +213,10 @@ void MethodScope::defineExternalMethod(const std::string& /*name*/, Common::Meth
 	// every method is only referenced once
 	if ( std::find(mExternalMethods.begin(), mExternalMethods.end(), method) == mExternalMethods.end() ) {
 		mExternalMethods.push_back(method);
+
+		if ( mMethodIndex.index ) {
+			(*mMethodIndex.index)[method->getName()].external.push_back(method);
+		}
 	}
 }
 
@@ -227,6 +231,10 @@ void MethodScope::defineMethod(const std::string& name, Common::Method* method)
 	}
 
 	mMethods.push_back(method);
+
+	if ( mMethodIndex.index ) {
+		(*mMethodIndex.index)[method->getName()].own.push_back(method);
+	}
 }
 
 void MethodScope::deinit()
@@ -235,12 +243,14 @@ void MethodScope::deinit()
 
 	for ( auto tmpMethod : tmpMethods ) {
 		mMethods.remove(tmpMethod);
+		invalidateMethodIndex();
 		delete tmpMethod;
 	}
 
 	// External methods are owned by their defining scope, not by us
 	// We only clear our references to them without deleting
 	mExternalMethods.clear();
+	invalidateMethodIndex();
 
 	Symbols tmpSymbols = mSymbols;
 
@@ -361,19 +371,54 @@ Symbol* MethodScope::resolve(const std::string& name, bool onlyCurrentScope, Vis
 	return nullptr;
 }
 
-MethodSymbol* MethodScope::resolveMethod(const std::string& name, const ParameterList& params, bool onlyCurrentScope, Visibility::E visibility) const
+const MethodScope::MethodIndex& MethodScope::methodIndex() const
 {
-	for ( auto& method : mMethods ) {
-		if ( method->getVisibility() >= visibility ) {
-			if ( method->getName() == name && method->isSignatureValid(params) ) {
-				return method;
-			}
+	if ( !mMethodIndex.index ) {
+		mMethodIndex.index.reset(new MethodIndex());
+
+		// the order of definition is kept for methods with the same name
+		for ( auto* method : mMethods ) {
+			(*mMethodIndex.index)[method->getName()].own.push_back(method);
+		}
+		for ( auto* method : mExternalMethods ) {
+			(*mMethodIndex.index)[method->getName()].external.push_back(method);
 		}
 	}
 
-	for ( auto& method : mExternalMethods ) {
-		if ( method->getVisibility() >= visibility ) {
-			if ( method->getName() == name && method->isSignatureValid(params) ) {
+	return *mMethodIndex.index;
+}
+
+MethodSymbol* MethodScope::resolveMethod(const std::string& name, const ParameterList& params, bool onlyCurrentScope, Visibility::E visibility) const
+{
+	auto matches = [&](Common::Method* method) {
+		return method->getVisibility() >= visibility && method->getName() == name && method->isSignatureValid(params);
+	};
+
+	if ( mMethods.size() + mExternalMethods.size() > INDEX_THRESHOLD ) {
+		const MethodIndex& index = methodIndex();
+
+		auto it = index.find(name);
+		if ( it != index.end() ) {
+			for ( auto* method : it->second.own ) {
+				if ( matches(method) ) {
+					return method;
+				}
+			}
+			for ( auto* method : it->second.external ) {
+				if ( matches(method) ) {
+					return method;
+				}
+			}
+		}
+	}
+	else {
+		for ( auto* method : mMethods ) {
+			if ( matches(method) ) {
+				return method;
+			}
+		}
+		for ( auto* method : mExternalMethods ) {
+			if ( matches(method) ) {
 				return method;
 			}
 		}
@@ -419,6 +464,7 @@ void MethodScope::undefineMethod(Common::Method* method)
 	undefine(method->getName());
 
 	mMethods.remove(method);
+	invalidateMethodIndex();
 }
 
 

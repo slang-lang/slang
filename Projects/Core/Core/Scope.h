@@ -9,7 +9,10 @@
 // Library include
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 // Project includes
 #include <Core/Interfaces/IScope.h>
@@ -104,6 +107,35 @@ public:
 
 protected:
 	virtual void deinit();
+
+	// has to be called after removing from mMethods or mExternalMethods
+	void invalidateMethodIndex() { mMethodIndex.index.reset(); }
+
+private:
+	// Name index for scopes with many methods, like the global namespace. It is
+	// built on the first lookup, so that all other scopes (every object is one)
+	// do not pay for it.
+	struct MethodsByName {
+		std::vector<Common::Method*> own;
+		std::vector<Common::Method*> external;
+	};
+	typedef std::unordered_map<std::string, MethodsByName> MethodIndex;
+
+	// a copy of a scope starts without index and builds its own one
+	struct IndexCache {
+		std::unique_ptr<MethodIndex> index;
+
+		IndexCache() = default;
+		IndexCache(const IndexCache&) { }
+		IndexCache& operator=(const IndexCache&) { index.reset(); return *this; }
+	};
+
+	static const size_t INDEX_THRESHOLD = 32;
+
+	const MethodIndex& methodIndex() const;
+
+private:
+	mutable IndexCache mMethodIndex;
 
 protected:
 	Symbols mExternalSymbols;
