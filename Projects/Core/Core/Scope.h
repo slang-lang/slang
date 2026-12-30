@@ -7,8 +7,8 @@
 #include <Core/Defines.h>
 
 // Library include
+#include <list>
 #include <map>
-#include <set>
 #include <string>
 
 // Project includes
@@ -70,7 +70,9 @@ public:
 class MethodScope : public IScope
 {
 public:
-	typedef std::set<Common::Method*> MethodCollection;
+	// keeps the methods in the order of their definition, so that they get
+	// processed in a predictable order (and not ordered by their address)
+	typedef std::list<Common::Method*> MethodCollection;
 	typedef std::map<std::string, Symbol*> Symbols;
 
 public:

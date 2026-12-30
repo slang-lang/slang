@@ -34,7 +34,7 @@ Namespace::~Namespace()
 			}
 		}
 
-		mMethods.erase(tmpMethod);
+		mMethods.remove(tmpMethod);
 		delete tmpMethod;
 	}
 
