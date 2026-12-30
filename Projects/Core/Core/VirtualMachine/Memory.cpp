@@ -42,11 +42,14 @@ Memory::~Memory()
 
 void Memory::add(const Runtime::Reference& ref)
 {
-	if ( mIsShuttingDown ) {
-		return;
-	}
+	// This check has to come first and must not access any member: extensions
+	// contain their own copy of the core whose memory is not initialized, so
+	// they call this with a null "this" and an invalid reference.
 	if ( !ref.isValid() ) {
 		// cannot add address 0
+		return;
+	}
+	if ( mIsShuttingDown ) {
 		return;
 	}
 
@@ -329,11 +332,14 @@ const Runtime::Reference& Memory::newObject(Runtime::Object* obj)
 
 void Memory::remove(const Runtime::Reference& ref)
 {
-	if ( mIsShuttingDown ) {
-		return;
-	}
+	// This check has to come first and must not access any member: extensions
+	// contain their own copy of the core whose memory is not initialized, so
+	// they call this with a null "this" and an invalid reference.
 	if ( !ref.isValid() ) {
 		// cannot delete address 0
+		return;
+	}
+	if ( mIsShuttingDown ) {
 		return;
 	}
 
