@@ -40,6 +40,7 @@ LanguageTest::LanguageTest( const Utils::Common::ILogger* p )
 
 void LanguageTest::process()
 {
+	TEST(testAbstractMethodOverride);
 	TEST(testAbstractObject);
 	TEST(testAssert);
 	TEST(testAssignment);
@@ -453,6 +454,20 @@ void LanguageTest::testInfixOperator()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/InfixOperator.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testAbstractMethodOverride()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/AbstractMethodOverride.os");
 
 		// automatic success
 	}

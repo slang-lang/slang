@@ -3,6 +3,7 @@
 #include "Object.h"
 
 // Library includes
+#include <algorithm>
 #include <utility>
 
 // Project includes
@@ -236,10 +237,18 @@ void Object::defineMethod(const std::string& name, Common::Method* method)
 	// try to override abstract methods a.k.a. implement an interface method
 	auto* old = dynamic_cast<Common::Method*>(resolveMethod(method->getName(), method->provideSignature(), true, Visibility::Designtime));
 	if ( old && old->isAbstractMethod() ) {
-		auto* base = dynamic_cast<Object*>(resolve(IDENTIFIER_BASE, true, Visibility::Designtime));
-		base->undefineMethod(old);
+		// The abstract method can be declared by any ancestor, not only by the direct
+		// base. It has to be removed by the object which owns it, otherwise that
+		// object keeps a dangling pointer and deletes the method a second time.
+		auto* owner = dynamic_cast<Object*>(mThis);
+		while ( owner && std::find(owner->mMethods.begin(), owner->mMethods.end(), old) == owner->mMethods.end() ) {
+			owner = dynamic_cast<Object*>(owner->resolve(IDENTIFIER_BASE, true, Visibility::Designtime));
+		}
 
-		delete old;
+		if ( owner ) {
+			owner->undefineMethod(old);
+			delete old;
+		}
 	}
 
 	MethodScope::defineMethod(name, method);

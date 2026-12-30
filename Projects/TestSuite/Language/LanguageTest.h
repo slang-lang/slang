@@ -58,6 +58,7 @@ private:	// Tests
 	void testIf();
 	void testIncompleteBooleanEvaluation();
 	void testInfixOperator();
+	void testAbstractMethodOverride();
 	void testLongChainRelease();
 	void testMethodOverloading();
 	void testNamespaces();
