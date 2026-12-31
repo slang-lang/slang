@@ -62,7 +62,7 @@ void LanguageTest::process()
 	TEST(testExceptionCleanup);
 	TEST(testFor);
 	TEST(testForeachException);
-	//TEST(testForeach); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
+	TEST(testForeach);
 	TEST(GlobalVariableTest);
 	TEST(testIf);
 	TEST(testIncompleteBooleanEvaluation);
@@ -83,7 +83,7 @@ void LanguageTest::process()
 	TEST(testThis);
 	TEST(testThrow);
 	TEST(testTypeCast);
-	//TEST(testTypeInference); // FIXME: although this test works perfectly fine when executing it as a single file it fails when running it as part of the complete test suite
+	TEST(testTypeInference);
 	TEST(testWhile);
 }
 
