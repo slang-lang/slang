@@ -40,6 +40,7 @@ private:	// Tests
 	void testAtomicReference();
 	void testBaseObjectCleanup();
 	void testBooleanOperators();
+	void testChainedCall();
 	void testComment();
 	void testConstCorrectness1();
 	void testConstCorrectness2();

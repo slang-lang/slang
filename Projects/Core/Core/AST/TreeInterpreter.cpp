@@ -93,7 +93,7 @@ void TreeInterpreter::evaluate(Node* exp, Runtime::Object* result)
 		case Expression::ExpressionType::CopyExpression:       evaluateCopyExpression(static_cast<CopyExpression*>(exp), result); break;
 		case Expression::ExpressionType::IsExpression:         evaluateIsExpression(static_cast<IsExpression*>(exp), result); break;
 		case Expression::ExpressionType::LiteralExpression:    evaluateLiteral(static_cast<LiteralExpression*>(exp), result); break;
-		case Expression::ExpressionType::MethodExpression:     evaluateMethodExpression(static_cast<MethodExpression*>(exp), result); break;
+		case Expression::ExpressionType::MethodExpression:     evaluateMethodExpression(static_cast<MethodExpression*>(exp), result, getScope()); break;
 		case Expression::ExpressionType::NewExpression:        evaluateNewExpression(static_cast<NewExpression*>(exp), result); break;
 		case Expression::ExpressionType::ScopeExpression:      evaluateScopeExpression(static_cast<ScopeExpression*>(exp), result); break;
 		case Expression::ExpressionType::StringEvalExpression: evaluateStringEvalExpression(static_cast<StringEvalExpression*>(exp), result, getScope()); break;
@@ -267,7 +267,10 @@ void TreeInterpreter::evaluateLiteral(LiteralExpression* exp, Runtime::Object* r
 	}
 }
 
-void TreeInterpreter::evaluateMethodExpression(MethodExpression* exp, Runtime::Object* result)
+/*
+ * looks up the method in the given scope, while its parameters are always evaluated in the current scope
+ */
+void TreeInterpreter::evaluateMethodExpression(MethodExpression* exp, Runtime::Object* result, IScope* scope)
 {
 	std::list<Runtime::Object> objectList;	// this is a hack to prevent that the provided object parameters run out of scope
 	ParameterList params;
@@ -281,8 +284,6 @@ void TreeInterpreter::evaluateMethodExpression(MethodExpression* exp, Runtime::O
 
 		params.emplace_back(Parameter::CreateRuntime(param->QualifiedOuterface(), param->getValue(), param->getReference()));
 	}
-
-	IScope* scope = getScope();
 
 	MethodSymbol* methodSymbol = resolveMethod(scope, exp->mSymbolExpression, params, Visibility::Private);
 	if ( !methodSymbol ) {
@@ -362,10 +363,10 @@ void TreeInterpreter::evaluateScopeExpression(ScopeExpression* exp, Runtime::Obj
 	evaluate(exp->mLHS, &left);
 
 	Runtime::Object right;
-	{
-		ScopeGuard guard(*this, &left);
-
-		evaluate(exp->mRHS, &right);
+	switch ( exp->mRHS->getExpressionType() ) {
+		case Expression::ExpressionType::MethodExpression: evaluateMethodExpression(static_cast<MethodExpression*>(exp->mRHS), &right, &left); break;
+		case Expression::ExpressionType::SymbolExpression: evaluateSymbolExpression(static_cast<SymbolExpression*>(exp->mRHS), &right, &left); break;
+		default: throw Common::Exceptions::NotSupported("only methods and symbols are supported on the right side of a scope expression");
 	}
 
 	*result = right;
@@ -1081,11 +1082,11 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 
 		ScopeGuard guard(*this, &collection);
 
-		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator, getScope()));
 	}
 	else {
 		// an iterator has been provided instead of a collection
-		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator));
+		tryControl(evaluateMethodExpression(node->mGetIteratorExpression, &iterator, getScope()));
 	}
 
 	const TypeDeclaration* typeDeclaration = node->mTypeDeclaration;
@@ -1098,7 +1099,7 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 		{
 			ScopeGuard guard(*this, &iterator);
 
-			tryControl(evaluateMethodExpression(node->mHasNextExpression, &condition));
+			tryControl(evaluateMethodExpression(node->mHasNextExpression, &condition, getScope()));
 		}
 
 		if ( !isTrue(condition) ) {	// do we have more items to iterate over?
@@ -1120,7 +1121,7 @@ void TreeInterpreter::visitForeach(ForeachStatement* node)
 			{
 				ScopeGuard guard(*this, &iterator);
 
-				tryControl(evaluateMethodExpression(node->mNextExpression, loopVariable));
+				tryControl(evaluateMethodExpression(node->mNextExpression, loopVariable, getScope()));
 			}
 
 			// set mutability after initializing
