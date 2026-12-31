@@ -48,6 +48,7 @@ void LanguageTest::process()
 	TEST(testAtomicReference);
 	TEST(testBaseObjectCleanup);
 	TEST(testBooleanOperators);
+	TEST(testChainedCall);
 	TEST(testComment);
 	TEST(testConstCorrectness1);
 	TEST(testConstCorrectness2);
@@ -202,6 +203,20 @@ void LanguageTest::testBooleanOperators()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/BooleanOperators.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testChainedCall()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ChainedCallTest.os");
 
 		// automatic success
 	}
