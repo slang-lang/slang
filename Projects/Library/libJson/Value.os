@@ -103,7 +103,7 @@ public object JsonValue {
 	}
 
 	public JsonObject asObject() const throws {
-		if ( mValueType != JsonValueType.Array && mValueType != JsonValueType.Object ) {
+		if ( mValueType != JsonValueType.Object ) {
 			throw new InvalidTypeException( "object" );
 		}
 
@@ -152,6 +152,14 @@ public object JsonValue {
 
 	public bool isString() const {
 		return mValueType == JsonValueType.String;
+	}
+
+	// keeps the exact notation of the number, e.g. "7e-5"
+	public void setNumber( string value ) modify {
+		mObjectValue = JsonValue null;
+		mValue       = value;
+		mType        = JsonType.Value;
+		mValueType   = JsonValueType.Number;
 	}
 
 	public void setValue( bool value ) modify {

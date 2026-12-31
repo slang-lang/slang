@@ -69,6 +69,18 @@ public object JsonObject extends JsonValue implements IIterable {
 		mMembers.insert( key, value );
 	}
 
+	public bool asBool() const {
+		return true;
+	}
+
+	public JsonObject asObject() const {
+		return this;
+	}
+
+	public string asString() const {
+		return toString();
+	}
+
 	public Iterator getIterator() const {
 		return mMembers.getIterator();
 	}
