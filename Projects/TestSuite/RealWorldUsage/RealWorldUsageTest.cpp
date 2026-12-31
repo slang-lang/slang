@@ -60,10 +60,6 @@ void RealWorldUsageTest::testAlternateMemberDeclaration()
 
 void RealWorldUsageTest::testAutoBoxing()
 {
-	// "value += 2" on an Integer reference parameter binds the parameter to a new
-	// object, so the caller does not see the change that the script expects
-	TSKIP("compound assignment to an object reference parameter does not reach the caller");
-
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/RealWorldUsage/AutoBoxing.os");

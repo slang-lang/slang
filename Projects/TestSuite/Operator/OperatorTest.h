@@ -33,6 +33,7 @@ public:
 private:	// Tests
 	void testBooleanOperator();
 	void testBooleanOverloads_Assign();
+	void testCompoundAssignment();
 	void testBooleanOverloads_BitAnd();
 	void testBooleanOverloads_BitOr();
 	void testBooleanOverloads_Equal();

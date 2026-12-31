@@ -28,6 +28,65 @@
 namespace Slang {
 namespace AST {
 
+namespace {
+
+/*
+ * creates a copy of a complete symbol chain, i.e. 'this.mObject.mValue'
+ */
+SymbolExpression* cloneSymbolExpression(const SymbolExpression* symbol)
+{
+	SymbolExpression* result = nullptr;
+
+	if ( const auto* designtime = dynamic_cast<const DesigntimeSymbolExpression*>(symbol) ) {
+		result = new DesigntimeSymbolExpression(*designtime);
+	}
+	else if ( const auto* local = dynamic_cast<const LocalSymbolExpression*>(symbol) ) {
+		result = new LocalSymbolExpression(*local);
+	}
+	else if ( const auto* runtime = dynamic_cast<const RuntimeSymbolExpression*>(symbol) ) {
+		result = new RuntimeSymbolExpression(*runtime);
+	}
+	else {
+		throw Common::Exceptions::NotSupported("unsupported symbol expression '" + symbol->toString() + "'");
+	}
+
+	// the implicit copy still shares the rest of the chain with the original symbol
+	result->mSymbolExpression = symbol->mSymbolExpression != nullptr ? cloneSymbolExpression(symbol->mSymbolExpression) : nullptr;
+
+	return result;
+}
+
+/*
+ * checks if a blueprint can take over the value of another object of its own type
+ */
+bool hasOwnAssignmentOperator(const Designtime::BluePrintObject* blueprint, const Expression* rhs)
+{
+	const auto mutability = rhs->isConst() ? Mutability::Const : Mutability::Modify;
+
+	ParameterList params;
+	params.emplace_back(Parameter::CreateDesigntime(
+		ANONYMOUS_OBJECT,
+		Common::TypeDeclaration(rhs->getResultType(), PrototypeConstraints(), mutability),
+		Runtime::AtomicValue(),
+		false,
+		mutability,
+		AccessMode::ByReference
+	));
+
+	const auto* method = dynamic_cast<Common::Method*>(blueprint->resolveMethod("operator=", params, true, Visibility::Private));
+	if ( method == nullptr || method->provideSignature().empty() ) {
+		return false;
+	}
+
+	// an inherited operator takes our base type and would only assign the inherited part of our object
+	const auto& param = method->provideSignature().front();
+
+	return param.type() == rhs->getResultType() &&
+		   (param.mutability() != Mutability::Modify || mutability != Mutability::Const);
+}
+
+}
+
 
 TreeGenerator::TreeGenerator(Repository* repository, bool collectErrors)
 : mCollectErrors(collectErrors),
@@ -964,6 +1023,9 @@ Expression* TreeGenerator::process_assignment_expression(TokenIterator& token, S
 		inner = inner->mSymbolExpression;
 	}
 
+	// compound assignments of objects have to change the object itself, so that all of its references see the new value
+	bool assignInPlace = false;
+
 	if ( op->type() != Token::Type::ASSIGN ) {
 		Token operation;
 
@@ -989,15 +1051,21 @@ Expression* TreeGenerator::process_assignment_expression(TokenIterator& token, S
 				throw Designtime::Exceptions::SyntaxError("'" + lhs->getResultType() + "' is not a valid type", operation.position());
 			}
 
-			SymbolExpression* sym = new DesigntimeSymbolExpression(lhs->mName, lhs->getResultType(), PrototypeConstraints(), false);
-			sym->mSurroundingScope = lhs->mSurroundingScope;
-			sym->mSymbolExpression = new DesigntimeSymbolExpression("operator" + operation.content(), resolveType(token, lhs, operation, rhs), PrototypeConstraints(), false);
-			sym->mSymbolExpression->mSurroundingScope = blueprint;
+			SymbolExpression* sym = cloneSymbolExpression(lhs);
+			SymbolExpression* symInner = sym;
+			while ( symInner->mSymbolExpression != nullptr ) {
+				symInner = symInner->mSymbolExpression;
+			}
+
+			symInner->mSymbolExpression = new DesigntimeSymbolExpression("operator" + operation.content(), resolveType(token, lhs, operation, rhs), PrototypeConstraints(), false);
+			symInner->mSymbolExpression->mSurroundingScope = blueprint;
 
 			ExpressionList params;
 			params.emplace_back(rhs);
 
 			rhs = process_method(sym, (*token), params);
+
+			assignInPlace = hasOwnAssignmentOperator(blueprint, rhs);
 		}
 	}
 
@@ -1015,7 +1083,7 @@ Expression* TreeGenerator::process_assignment_expression(TokenIterator& token, S
 	}
 */
 
-	if ( lhs->isAtomicType() || inner->getResultType() == rhs->getResultType() ) {
+	if ( lhs->isAtomicType() || (!assignInPlace && inner->getResultType() == rhs->getResultType()) ) {
 		return new AssignmentExpression(lhs, rhs, resolveType(token, lhs, assignment, rhs));
 	}
 
