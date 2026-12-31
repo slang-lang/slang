@@ -58,8 +58,9 @@ INCLUDE( ${PROJECT_SOURCE_DIR}/CMake/Common.cmake )
 # now run the build that takes care of other arguments
 INCLUDE( ${PROJECT_SOURCE_DIR}/CMake/Builder.cmake )
 
-# include custom dependencies
-INCLUDE( ${PROJECT_SOURCE_DIR}/CMake/Dependencies.cmake )
+# include custom dependencies; the file is optional and only needed to override
+# the detected library locations (see CMake/Dependencies.cmake.tmp)
+INCLUDE( ${PROJECT_SOURCE_DIR}/CMake/Dependencies.cmake OPTIONAL )
 
 #include custom extensions
 INCLUDE( ${PROJECT_SOURCE_DIR}/CMake/Extensions.cmake )

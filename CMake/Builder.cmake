@@ -142,13 +142,26 @@ endfunction()
 
 function(_curl_check_existence)
 
-    # make sure the appropriate environment variable is set!
+    # paths set in CMake/Dependencies.cmake (or with -D) take precedence,
+    # otherwise look for an installed libcurl
     if("${BUILD_CURL_INC}" STREQUAL "")
-        MESSAGE(FATAL_ERROR "BUILD_CURL_INC needed for curl!")
+        find_path(CURL_INCLUDE_DIR NAMES curl/curl.h)
+        mark_as_advanced(CURL_INCLUDE_DIR)
+
+        if(NOT CURL_INCLUDE_DIR)
+            MESSAGE(FATAL_ERROR "Could not find curl/curl.h. Install the libcurl development package or set BUILD_CURL_INC in CMake/Dependencies.cmake")
+        endif()
+
+        set(BUILD_CURL_INC "${CURL_INCLUDE_DIR}" PARENT_SCOPE)
     endif()
 
     if("${BUILD_CURL_LIB}" STREQUAL "")
-        MESSAGE(FATAL_ERROR "BUILD_CURL_LIB needed for curl!")
+        find_library(CURL_LIBRARY NAMES curl)
+        mark_as_advanced(CURL_LIBRARY)
+
+        if(NOT CURL_LIBRARY)
+            MESSAGE(FATAL_ERROR "Could not find libcurl. Install the libcurl development package or set BUILD_CURL_LIB in CMake/Dependencies.cmake")
+        endif()
     endif()
 
 endfunction()
