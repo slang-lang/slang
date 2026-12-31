@@ -12,7 +12,7 @@ public namespace OutterSpace.InnerSpace.AnotherSpace {
 	}
 }
 
-public void Main(int argc, string args) {
+public void Main(int argc = 0, string args = "") {
 	OutterSpace.InnerSpace.AnotherSpace.SpacedObject obj1 = new OutterSpace.InnerSpace.AnotherSpace.SpacedObject(173);
 }
 
