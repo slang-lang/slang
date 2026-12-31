@@ -249,6 +249,9 @@ PrototypeConstraints Parser::collectRuntimePrototypeConstraints(TokenIterator& t
 	unsigned int index = 0;
 
 	while ( token->type() != Token::Type::COMPARE_GREATER ) {
+		// only accept type names here, otherwise an unexpected token would make us run past the end of our tokens
+		expect(Token::Type::IDENTIFIER, token);
+
 		auto runType = token->content();
 
 		++token;

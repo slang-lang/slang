@@ -31,6 +31,7 @@ public:
 	void teardown();
 
 private:	// Tests
+	void testPutEnv();
 /*
 	void testBasicExpressionParsing();
 	void testDataTypeBool();

@@ -11,6 +11,13 @@
 
 // Project includes
 #include <Core/Common/Exceptions.h>
+#include <Core/VirtualMachine/VirtualMachine.h>
+
+// Extension includes
+#ifdef USE_SYSTEM_EXTENSION
+#	include <LIBC/Extension.h>
+#	include <System/SystemExtension.h>
+#endif
 
 // Namespace declarations
 using namespace Slang;
@@ -28,6 +35,9 @@ ExtensionsTest::ExtensionsTest( const ::Utils::Common::ILogger* p )
 
 void ExtensionsTest::process()
 {
+#ifdef USE_SYSTEM_EXTENSION
+	TEST(testPutEnv);
+#endif
 /*
 	TEST(testBasicExpressionParsing);
 	TEST(testDataTypeBool);
@@ -45,6 +55,24 @@ void ExtensionsTest::setup()
 
 void ExtensionsTest::teardown()
 {
+}
+
+void ExtensionsTest::testPutEnv()
+{
+	try {
+		VirtualMachine vm;
+#ifdef USE_SYSTEM_EXTENSION
+		vm.addExtension(new Slang::Extensions::LIBC::Extension());
+		vm.addExtension(new Slang::Extensions::System::SystemExtension());
+#endif
+		vm.runScriptFromFile("Tests/Extensions/System/PutEnv.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
 }
 
 /*

@@ -1091,7 +1091,7 @@ Expression* TreeGenerator::process_cast(TokenIterator& token)
 	// delete resolved symbol expression as it is not needed any more
 	delete targetExp;
 
-	return new TypecastExpression(typeName.mCombinedName, sourceExp);
+	return new TypecastExpression(Designtime::Parser::buildRuntimeConstraintTypename(type, constraints), sourceExp);
 }
 
 /*

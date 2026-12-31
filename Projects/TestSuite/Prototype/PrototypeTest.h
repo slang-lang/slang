@@ -36,12 +36,14 @@ private:	// Tests
 	void testBasicPrototypeWithInheritanceConstraint();
 	void testBasicPrototypeWithObjectTest();
 	void testFail_BasicPrototypeWithInheritanceConstraint();
+	void testFail_NestedPrototype();
 	void testFail_PrototypeAssignment();
 	void testInheritFromPrototypeTest();
 	void testPrototypeAsMember();
 	void testPrototypeAsParameter();
 	void testPrototypeAsPrototypedMember();
 	void testPrototypeAsReturnValue();
+	void testPrototypeCast();
 };
 
 

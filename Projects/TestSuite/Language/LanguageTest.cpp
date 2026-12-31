@@ -58,6 +58,9 @@ void LanguageTest::process()
 	TEST(testCyclicReference);
 	TEST(testDefaultParameter);
 	TEST(testEnum);
+	TEST(testEnumWithoutSemicolon);
+	TEST(testFail_EnumMissingValue);
+	TEST(testFail_EnumOrder);
 	TEST(testException);
 	TEST(testExceptionCleanup);
 	TEST(testFor);
@@ -338,6 +341,48 @@ void LanguageTest::testEnum()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/EnumTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testEnumWithoutSemicolon()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/EnumWithoutSemicolon.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testFail_EnumMissingValue()
+{
+	try {
+		VirtualMachine vm;
+		TTHROWS(vm.runScriptFromFile("Tests/Language/Fail_EnumMissingValue.os"), Designtime::Exceptions::SyntaxError);
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testFail_EnumOrder()
+{
+	try {
+		VirtualMachine vm;
+		TTHROWS(vm.runScriptFromFile("Tests/Language/Fail_EnumOrder.os"), Designtime::Exceptions::SyntaxError);
 
 		// automatic success
 	}
