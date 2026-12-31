@@ -49,6 +49,52 @@ public object JsonReader {
         return value;
     }
 
+    private int countDigits( string text, int start ) const {
+        return strspn( substr( text, start ), "0123456789" );
+    }
+
+    // number = [ "-" ] ( "0" | digit without 0 { digit } ) [ "." digit { digit } ] [ ( "e" | "E" ) [ "+" | "-" ] digit { digit } ]
+    private bool isValidNumber( string text ) const {
+        int length = strlen( text );
+        int pos;
+
+        if ( pos < length && substr( text, pos, 1 ) == "-" ) {
+            pos++;
+        }
+
+        int digits = countDigits( text, pos );
+        if ( digits == 0 || ( digits > 1 && substr( text, pos, 1 ) == "0" ) ) {
+            return false;
+        }
+        pos += digits;
+
+        if ( pos < length && substr( text, pos, 1 ) == "." ) {
+            pos++;
+
+            digits = countDigits( text, pos );
+            if ( digits == 0 ) {
+                return false;
+            }
+            pos += digits;
+        }
+
+        if ( pos < length && toLower( substr( text, pos, 1 ) ) == "e" ) {
+            pos++;
+
+            if ( pos < length && ( substr( text, pos, 1 ) == "+" || substr( text, pos, 1 ) == "-" ) ) {
+                pos++;
+            }
+
+            digits = countDigits( text, pos );
+            if ( digits == 0 ) {
+                return false;
+            }
+            pos += digits;
+        }
+
+        return pos == length;
+    }
+
     private JsonValue parseArray( Iterator<Token> t ) {
         var result = new JsonArray();
         
@@ -116,7 +162,12 @@ public object JsonReader {
                 break;
             }
             case TokenType.NUMBER: {
-                value = new JsonValue( token.value );
+                if ( !isValidNumber( token.value ) ) {
+                    throw "invalid number '" + token.value + "' at " + token.position.toString();
+                }
+
+                value = new JsonValue();
+                value.setNumber( token.value );
                 t.next();
                 break;
             }
