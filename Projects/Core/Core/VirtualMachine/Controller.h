@@ -27,8 +27,14 @@ class SLANG_API Controller
 {
 public:
 	static Controller& Instance() {
-		static Controller instance;
-		return instance;
+		return *Current();
+	}
+
+	// Extensions link the static core libraries, so each of them contains its own
+	// controller which never gets initialized. This makes the calling module use
+	// the provided controller instead.
+	static void Attach(Controller& host) {
+		Current() = &host;
 	}
 
 public:
@@ -67,6 +73,12 @@ public:
 
 private:
 	Controller();
+
+	static Controller*& Current() {
+		static Controller instance;
+		static Controller* current = &instance;
+		return current;
+	}
 
 private:
 	Common::Namespace* mGlobalScope;

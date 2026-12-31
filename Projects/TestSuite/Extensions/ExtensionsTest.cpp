@@ -11,6 +11,9 @@
 
 // Project includes
 #include <Core/Common/Exceptions.h>
+#ifdef TEST_SHARED_EXTENSION
+#	include <Core/Extensions/ExtensionManager.h>
+#endif
 #include <Core/VirtualMachine/VirtualMachine.h>
 
 // Extension includes
@@ -37,6 +40,9 @@ void ExtensionsTest::process()
 {
 #ifdef USE_SYSTEM_EXTENSION
 	TEST(testPutEnv);
+#endif
+#ifdef TEST_SHARED_EXTENSION
+	TEST(testSharedExtension);
 #endif
 /*
 	TEST(testBasicExpressionParsing);
@@ -73,6 +79,29 @@ void ExtensionsTest::testPutEnv()
 		// unexpected exception has been thrown: test failed!
 		TFAIL(e.what());
 	}
+}
+
+void ExtensionsTest::testSharedExtension()
+{
+#ifdef TEST_SHARED_EXTENSION
+	try {
+		// declared first, because the library has to outlive the virtual machine
+		Slang::Extensions::ExtensionManager manager;
+
+		// run twice to verify that the extension follows the current virtual machine
+		for ( int i = 0; i < 2; ++i ) {
+			VirtualMachine vm;
+			vm.addExtension(manager.load(TEST_SHARED_EXTENSION), TEST_SHARED_EXTENSION);
+			vm.runScriptFromFile("Tests/Extensions/SharedExtension.os");
+		}
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+#endif
 }
 
 /*
