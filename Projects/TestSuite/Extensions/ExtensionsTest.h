@@ -32,6 +32,7 @@ public:
 
 private:	// Tests
 	void testPutEnv();
+	void testSharedExtension();
 /*
 	void testBasicExpressionParsing();
 	void testDataTypeBool();

@@ -99,6 +99,9 @@ bool VirtualMachine::addExtension( Extensions::AExtension* extension, const std:
 		auto* globalScope = Controller::Instance().globalScope();
 		Extensions::ExtensionMethods methods;
 
+		// let the extension use our controller instead of its own one
+		extension->attach( Controller::Instance() );
+
 		extension->initialize( globalScope );
 		extension->provideMethods( methods );
 

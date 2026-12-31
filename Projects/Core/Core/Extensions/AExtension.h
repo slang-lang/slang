@@ -10,6 +10,7 @@
 // Project includes
 #include "ExtensionMethod.h"
 #include "ExtensionNamespace.h"
+#include <Core/VirtualMachine/Controller.h>
 
 // Forward declarations
 
@@ -35,6 +36,12 @@ public:
 public:
 	virtual void initialize( ExtensionNamespace* space ) = 0;
 	virtual void provideMethods( ExtensionMethods& methods ) = 0;
+
+	// Has to be virtual and inline: this way it gets compiled into the extension
+	// and changes the extension's view of the controller, not the caller's.
+	virtual void attach( Controller& host ) {
+		Controller::Attach( host );
+	}
 
 public:
 	const std::string& getName() const {
