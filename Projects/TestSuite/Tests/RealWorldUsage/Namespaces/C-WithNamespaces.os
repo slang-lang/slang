@@ -22,7 +22,7 @@ private namespace This {
 
 }
 
-public int Main(int argc, string args) {
+public int Main(int argc = 0, string args = "") {
 	print("blöa");
 
 	This.Init();

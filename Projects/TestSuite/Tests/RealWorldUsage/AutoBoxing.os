@@ -3,7 +3,7 @@
 import System.Boolean;
 import System.Integer;
 
-public void Main(int argc, string args) {
+public void Main(int argc = 0, string args = "") {
 	assert( TestCase1() );
 	assert( TestCase2() );
 	assert( TestCase3() );

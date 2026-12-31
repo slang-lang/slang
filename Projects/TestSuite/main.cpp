@@ -21,6 +21,8 @@
 #include <Math/Fixture.h>
 #include <Operator/Fixture.h>
 #include <Prototype/Fixture.h>
+#include <RealWorldUsage/Fixture.h>
+#include <TestFramework/Fixture.h>
 #include <Utils/Fixture.h>
 
 // Namespace declarations
@@ -178,6 +180,12 @@ int main( int argc, const char* argv[] )
 
 		Testing::Prototype::Fixture prototype( mLogger, mLibraryFolders );
 		mFixtures.push_back( &prototype );
+
+		Testing::RealWorldUsage::Fixture real_world_usage( mLogger, mLibraryFolders );
+		mFixtures.push_back( &real_world_usage );
+
+		Testing::Framework::Fixture test_framework( mLogger, mLibraryFolders );
+		mFixtures.push_back( &test_framework );
 
 		Testing::UtilsTest::Fixture utils( mLogger, mLibraryFolders );
 		mFixtures.push_back( &utils );

@@ -40,7 +40,7 @@ private object AnotherObject {
 	}
 }
 
-public void Main(int argc, string args) {
+public void Main(int argc = 0, string args = "") {
 	AnotherObject obj = new AnotherObject(1);
 
 	print(obj.ToString());
