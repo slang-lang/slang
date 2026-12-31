@@ -13,6 +13,8 @@ public void Main(int argc, string args) {
 	assert( TestCase4() );
 	assert( TestCase5() );
 	assert( TestCase6() );
+	assert( TestCase7() );
+	assert( TestCase8() );
 }
 
 private bool TestCase1() {
@@ -151,5 +153,65 @@ private bool TestCase6() {
 	}
 
 	return false;
+}
+
+private bool TestCase7() {
+	print( "TestCase 7: access parsed objects and arrays" );
+
+	try {
+		JsonValue value = new JsonReader().parse( "{ \"object\": { \"key\": \"value\" }, \"array\": [ \"one\", \"two\" ] }" );
+		assert( value.asBool() );
+		assert( value.asString() == value.toString() );
+
+		JsonObject obj = value.asObject();
+		assert( obj.size() == 2 );
+		assert( obj[ "object" ].asObject().size() == 1 );
+		assert( obj[ "object" ].asObject().toString() == "{ \"key\": \"value\" }" );
+		assert( obj[ "array" ].asBool() );
+		assert( obj[ "array" ].asArray().size() == 2 );
+		assert( obj[ "array" ].asString() == "[ \"one\", \"two\" ]" );
+
+		// changes are visible in the parsed value
+		obj.addMember( "new", "member" );
+		assert( value.asObject().size() == 3 );
+
+		// values which wrap an object
+		var wrapped = new JsonValue( obj );
+		assert( wrapped.asObject().size() == 3 );
+		assert( wrapped.asString() == obj.toString() );
+
+		return true;
+	}
+	catch ( IException e ) {
+		print( "Exception: " + e.what() );
+	}
+
+	return false;
+}
+
+private bool TestCase8() {
+	print( "TestCase 8: access with wrong type" );
+
+	int count;
+
+	try {
+		var value = new JsonReader().parse( "[ 1 ]" );
+		value.asObject();
+	}
+	catch ( IException e ) {
+		print( "Exception: " + e.what() );
+		count++;
+	}
+
+	try {
+		var value = new JsonReader().parse( "{ \"key\": 1 }" );
+		value.asArray();
+	}
+	catch ( IException e ) {
+		print( "Exception: " + e.what() );
+		count++;
+	}
+
+	return count == 2;
 }
 

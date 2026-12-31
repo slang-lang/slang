@@ -103,7 +103,7 @@ public object JsonValue {
 	}
 
 	public JsonObject asObject() const throws {
-		if ( mValueType != JsonValueType.Array && mValueType != JsonValueType.Object ) {
+		if ( mValueType != JsonValueType.Object ) {
 			throw new InvalidTypeException( "object" );
 		}
 

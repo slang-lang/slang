@@ -30,6 +30,18 @@ public object JsonArray extends JsonValue implements IIterable {
 		mMembers.insert( mMembers.size(), cast<JsonValue>( value ) );
 	}
 
+	public JsonArray asArray() const {
+		return this;
+	}
+
+	public bool asBool() const {
+		return true;
+	}
+
+	public string asString() const {
+		return toString();
+	}
+
 	public Iterator<JsonValue> getIterator() const {
 		return mMembers.getIterator();
 	}
