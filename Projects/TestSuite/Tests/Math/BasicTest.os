@@ -34,5 +34,3 @@ public void MathExpressionParsing() {
 	assert(i == 5);
 }
 
-
-this line is a deliberate syntax error
