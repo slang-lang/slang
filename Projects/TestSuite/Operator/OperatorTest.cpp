@@ -37,6 +37,7 @@ void OperatorTest::process()
 {
 	TEST(testBooleanOperator);
 	TEST(testBooleanOverloads_Assign);
+	TEST(testCompoundAssignment);
 	TEST(testBooleanOverloads_BitAnd);
 	TEST(testBooleanOverloads_BitOr);
 	TEST(testBooleanOverloads_Equal);
@@ -85,6 +86,20 @@ void OperatorTest::testBooleanOverloads_Assign()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Operator/BooleanOverloads_Assign.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void OperatorTest::testCompoundAssignment()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Operator/CompoundAssignment.os");
 
 		// automatic success
 	}
