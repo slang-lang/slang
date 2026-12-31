@@ -37,13 +37,13 @@ SymbolExpression* cloneSymbolExpression(const SymbolExpression* symbol)
 {
 	SymbolExpression* result = nullptr;
 
-	if ( auto* designtime = dynamic_cast<const DesigntimeSymbolExpression*>(symbol) ) {
+	if ( const auto* designtime = dynamic_cast<const DesigntimeSymbolExpression*>(symbol) ) {
 		result = new DesigntimeSymbolExpression(*designtime);
 	}
-	else if ( auto* local = dynamic_cast<const LocalSymbolExpression*>(symbol) ) {
+	else if ( const auto* local = dynamic_cast<const LocalSymbolExpression*>(symbol) ) {
 		result = new LocalSymbolExpression(*local);
 	}
-	else if ( auto* runtime = dynamic_cast<const RuntimeSymbolExpression*>(symbol) ) {
+	else if ( const auto* runtime = dynamic_cast<const RuntimeSymbolExpression*>(symbol) ) {
 		result = new RuntimeSymbolExpression(*runtime);
 	}
 	else {
@@ -51,7 +51,7 @@ SymbolExpression* cloneSymbolExpression(const SymbolExpression* symbol)
 	}
 
 	// the implicit copy still shares the rest of the chain with the original symbol
-	result->mSymbolExpression = symbol->mSymbolExpression ? cloneSymbolExpression(symbol->mSymbolExpression) : nullptr;
+	result->mSymbolExpression = symbol->mSymbolExpression != nullptr ? cloneSymbolExpression(symbol->mSymbolExpression) : nullptr;
 
 	return result;
 }
@@ -73,8 +73,8 @@ bool hasOwnAssignmentOperator(const Designtime::BluePrintObject* blueprint, cons
 		AccessMode::ByReference
 	));
 
-	auto* method = dynamic_cast<Common::Method*>(blueprint->resolveMethod("operator=", params, true, Visibility::Private));
-	if ( !method || method->provideSignature().empty() ) {
+	const auto* method = dynamic_cast<Common::Method*>(blueprint->resolveMethod("operator=", params, true, Visibility::Private));
+	if ( method == nullptr || method->provideSignature().empty() ) {
 		return false;
 	}
 
@@ -82,7 +82,7 @@ bool hasOwnAssignmentOperator(const Designtime::BluePrintObject* blueprint, cons
 	const auto& param = method->provideSignature().front();
 
 	return param.type() == rhs->getResultType() &&
-		   !(param.mutability() == Mutability::Modify && mutability == Mutability::Const);
+		   (param.mutability() != Mutability::Modify || mutability != Mutability::Const);
 }
 
 }
@@ -1053,7 +1053,7 @@ Expression* TreeGenerator::process_assignment_expression(TokenIterator& token, S
 
 			SymbolExpression* sym = cloneSymbolExpression(lhs);
 			SymbolExpression* symInner = sym;
-			while ( symInner->mSymbolExpression ) {
+			while ( symInner->mSymbolExpression != nullptr ) {
 				symInner = symInner->mSymbolExpression;
 			}
 
