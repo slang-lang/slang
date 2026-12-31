@@ -34,8 +34,9 @@ elseif( "${BUILD}" MATCHES "Release" )
 
     # link time optimisation; extensions link the static libraries, they have to
     # be built with the same compiler version
-    cmake_policy( SET CMP0069 NEW )
-    SET( CMAKE_INTERPROCEDURAL_OPTIMIZATION ON )
+    # deactivated to allow extensions compiled with different compiler versions
+    # cmake_policy( SET CMP0069 NEW )
+    # SET( CMAKE_INTERPROCEDURAL_OPTIMIZATION ON )
 
 else( )
 
