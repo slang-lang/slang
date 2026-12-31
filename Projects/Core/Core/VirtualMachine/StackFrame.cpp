@@ -24,9 +24,9 @@ StackFrame::Scope::Scope(IScope* scope, bool allowDelete, bool allowBreakAndCont
 }
 
 
-StackFrame::StackFrame(unsigned long level, IScope* scope, ParameterList params)
+StackFrame::StackFrame(unsigned long level, IScope* scope, const ParameterList& params)
 : mLevel(level),
-  mParameters(std::move(params)),
+  mParameters(params),
   mScope(scope)
 {
 }

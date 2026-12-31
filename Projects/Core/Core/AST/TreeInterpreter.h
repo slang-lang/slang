@@ -146,7 +146,7 @@ private:	// Initialization
 		TreeInterpreter& mInterpreter;
 	};
 
-	void initialize(IScope* scope, const ParameterList& params);
+	void initialize(IScope* scope, const ParameterList& signature, const ParameterList& params);
 
 private:	// Interpreter stuff
 	Runtime::ControlFlow::E mControlFlow;

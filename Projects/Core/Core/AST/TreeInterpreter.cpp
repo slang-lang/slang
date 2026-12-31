@@ -7,6 +7,7 @@
 #include <cstring>
 
 // Project includes
+#include <Core/Common/CallScope.h>
 #include <Core/Common/Exceptions.h>
 #include <Core/Common/Method.h>
 #include <Core/Common/Namespace.h>
@@ -86,21 +87,21 @@ void TreeInterpreter::evaluate(Node* exp, Runtime::Object* result)
 		throw Common::Exceptions::Exception("not a valid expression type set");
 	}
 
-	switch ( dynamic_cast<Expression*>(exp)->getExpressionType() ) {
-		case Expression::ExpressionType::AssignmentExpression: evaluateAssignmentExpression(dynamic_cast<AssignmentExpression*>(exp), result); break;
-		case Expression::ExpressionType::BinaryExpression:     evaluateBinaryExpression(dynamic_cast<BinaryExpression*>(exp), result); break;
-		case Expression::ExpressionType::CopyExpression:       evaluateCopyExpression(dynamic_cast<CopyExpression*>(exp), result); break;
-		case Expression::ExpressionType::IsExpression:         evaluateIsExpression(dynamic_cast<IsExpression*>(exp), result); break;
-		case Expression::ExpressionType::LiteralExpression:    evaluateLiteral(dynamic_cast<LiteralExpression*>(exp), result); break;
-		case Expression::ExpressionType::MethodExpression:     evaluateMethodExpression(dynamic_cast<MethodExpression*>(exp), result); break;
-		case Expression::ExpressionType::NewExpression:        evaluateNewExpression(dynamic_cast<NewExpression*>(exp), result); break;
-		case Expression::ExpressionType::ScopeExpression:      evaluateScopeExpression(dynamic_cast<ScopeExpression*>(exp), result); break;
-		case Expression::ExpressionType::StringEvalExpression: evaluateStringEvalExpression(dynamic_cast<StringEvalExpression*>(exp), result, getScope()); break;
-		case Expression::ExpressionType::SymbolExpression:     evaluateSymbolExpression(dynamic_cast<SymbolExpression *>(exp), result, getScope()); break;
-		case Expression::ExpressionType::TernaryExpression:    evaluateTernaryExpression(dynamic_cast<TernaryExpression*>(exp), result); break;
-		case Expression::ExpressionType::TypecastExpression:   evaluateTypeCastExpression(dynamic_cast<TypecastExpression*>(exp), result); break;
-		case Expression::ExpressionType::TypeidExpression:     evaluateTypeidExpression(dynamic_cast<TypeidExpression*>(exp), result); break;
-		case Expression::ExpressionType::UnaryExpression:      evaluateUnaryExpression(dynamic_cast<UnaryExpression*>(exp), result); break;
+	switch ( static_cast<Expression*>(exp)->getExpressionType() ) {
+		case Expression::ExpressionType::AssignmentExpression: evaluateAssignmentExpression(static_cast<AssignmentExpression*>(exp), result); break;
+		case Expression::ExpressionType::BinaryExpression:     evaluateBinaryExpression(static_cast<BinaryExpression*>(exp), result); break;
+		case Expression::ExpressionType::CopyExpression:       evaluateCopyExpression(static_cast<CopyExpression*>(exp), result); break;
+		case Expression::ExpressionType::IsExpression:         evaluateIsExpression(static_cast<IsExpression*>(exp), result); break;
+		case Expression::ExpressionType::LiteralExpression:    evaluateLiteral(static_cast<LiteralExpression*>(exp), result); break;
+		case Expression::ExpressionType::MethodExpression:     evaluateMethodExpression(static_cast<MethodExpression*>(exp), result); break;
+		case Expression::ExpressionType::NewExpression:        evaluateNewExpression(static_cast<NewExpression*>(exp), result); break;
+		case Expression::ExpressionType::ScopeExpression:      evaluateScopeExpression(static_cast<ScopeExpression*>(exp), result); break;
+		case Expression::ExpressionType::StringEvalExpression: evaluateStringEvalExpression(static_cast<StringEvalExpression*>(exp), result, getScope()); break;
+		case Expression::ExpressionType::SymbolExpression:     evaluateSymbolExpression(static_cast<SymbolExpression *>(exp), result, getScope()); break;
+		case Expression::ExpressionType::TernaryExpression:    evaluateTernaryExpression(static_cast<TernaryExpression*>(exp), result); break;
+		case Expression::ExpressionType::TypecastExpression:   evaluateTypeCastExpression(static_cast<TypecastExpression*>(exp), result); break;
+		case Expression::ExpressionType::TypeidExpression:     evaluateTypeidExpression(static_cast<TypeidExpression*>(exp), result); break;
+		case Expression::ExpressionType::UnaryExpression:      evaluateUnaryExpression(static_cast<UnaryExpression*>(exp), result); break;
 	}
 }
 
@@ -122,7 +123,7 @@ void TreeInterpreter::evaluateAssignmentExpression(AssignmentExpression* exp, Ru
 void TreeInterpreter::evaluateBinaryExpression(BinaryExpression* exp, Runtime::Object* result)
 {
 	if ( exp->getBinaryExpressionType() == BinaryExpression::BinaryExpressionType::BooleanBinaryExpression ) {
-		evaluateBooleanBinaryExpression(dynamic_cast<BooleanBinaryExpression*>(exp), result);
+		evaluateBooleanBinaryExpression(static_cast<BooleanBinaryExpression*>(exp), result);
 		return;
 	}
 
@@ -578,7 +579,7 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 		throw Common::Exceptions::AbstractException("cannot execute abstract method '" + method->getFullScopeName() + "'");
 	}
 
-	Common::Method scope(*method, true);
+	Common::CallScope scope(method);
 
 	// assign this pointer and add to scope
 	if ( self ) {
@@ -586,7 +587,10 @@ Runtime::ControlFlow::E TreeInterpreter::execute(Runtime::Object* self, Common::
 	}
 
 	// initialize parameters & push scope
-	initialize(&scope, method->mergeParameters(params));
+	if ( !method->isSignatureValid(params) ) {
+		throw Common::Exceptions::ParameterCountMismatch("incorrect number or type of parameters");
+	}
+	initialize(&scope, method->provideSignature(), params);
 	// declared after 'scope', so that the frame gets popped before its scope is destroyed
 	FrameGuard guard(*this);
 
@@ -688,10 +692,15 @@ inline IScope* TreeInterpreter::getScope() const
 	return mFrame->getScope();
 }
 
-void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
+void TreeInterpreter::initialize(IScope* scope, const ParameterList& signature, const ParameterList& params)
 {
+	auto passed = params.begin();
+
 	// add parameters as locale variables
-	for ( const auto& param : params ) {
+	for ( const auto& param : signature ) {
+		// the arguments are positional, so there might be none left for this parameter
+		const Parameter* argument = passed != params.end() ? &*passed++ : nullptr;
+
 		if ( param.name().empty() ) {
 			// skip unnamed parameters
 			continue;
@@ -701,20 +710,20 @@ void TreeInterpreter::initialize(IScope* scope, const ParameterList& params)
 
 		object->setMutability(param.mutability());
 
-		if ( param.reference().isValid() ) {
+		if ( argument && argument->reference().isValid() ) {
 			object->setIsReference(true);
-			object->assign(*mMemory->get(param.reference()));
+			object->assign(*mMemory->get(argument->reference()));
 		}
 		else {
 			object->setIsReference(false);
-			object->setValue(param.value());
+			object->setValue(argument ? argument->value() : param.value());
 		}
 
 		scope->define(param.name(), object);
 	}
 
-	// record stack
-	mThread->pushFrame(scope, TokenList(), params);
+	// record stack, the signature belongs to the method and outlives the frame
+	mThread->pushFrame(scope, TokenList(), signature);
 	// set current frame
 	mFrame = mThread->currentFrame();
 }
@@ -948,13 +957,13 @@ void TreeInterpreter::visit(Node* node)
 
 	switch ( node->getNodeType() ) {
 		case Node::NodeType::Expression:
-			visitExpression(dynamic_cast<Expression*>(node));
+			visitExpression(static_cast<Expression*>(node));
 			break;
 		case Node::NodeType::Operator:
-			visitOperator(dynamic_cast<Operator*>(node));
+			visitOperator(static_cast<Operator*>(node));
 			break;
 		case Node::NodeType::Statement:
-			visitStatement(dynamic_cast<Statement*>(node));
+			visitStatement(static_cast<Statement*>(node));
 			break;
 	}
 }
@@ -1188,60 +1197,60 @@ void TreeInterpreter::visitStatement(Statement *node)
 
 	switch ( node->getStatementType() ) {
 		case Statement::StatementType::AssertStatement:
-			visitAssert(dynamic_cast<AssertStatement*>(node));
+			visitAssert(static_cast<AssertStatement*>(node));
 			break;
 		case Statement::StatementType::AssignmentStatement:
-			visitAssignment(dynamic_cast<AssignmentStatement*>(node));
+			visitAssignment(static_cast<AssignmentStatement*>(node));
 			break;
 		case Statement::StatementType::BreakStatement:
-			visitBreak(dynamic_cast<BreakStatement*>(node));
+			visitBreak(static_cast<BreakStatement*>(node));
 			break;
 		case Statement::StatementType::CaseStatement:
 			throw Runtime::Exceptions::InvalidOperation("case statements are handled separately!");
 		case Statement::StatementType::CatchStatement:
 			throw Runtime::Exceptions::InvalidOperation("catch statements are handled separately!");
 		case Statement::StatementType::ContinueStatement:
-			visitContinue(dynamic_cast<ContinueStatement*>(node));
+			visitContinue(static_cast<ContinueStatement*>(node));
 			break;
 		case Statement::StatementType::DeleteStatement:
-			visitDelete(dynamic_cast<DeleteStatement*>(node));
+			visitDelete(static_cast<DeleteStatement*>(node));
 			break;
 		case Statement::StatementType::ExitStatement:
-			visitExit(dynamic_cast<ExitStatement*>(node));
+			visitExit(static_cast<ExitStatement*>(node));
 			break;
 		case Statement::StatementType::ForeachStatement:
-			visitForeach(dynamic_cast<ForeachStatement *>(node));
+			visitForeach(static_cast<ForeachStatement *>(node));
 			break;
 		case Statement::StatementType::ForStatement:
-			visitFor(dynamic_cast<ForStatement*>(node));
+			visitFor(static_cast<ForStatement*>(node));
 			break;
 		case Statement::StatementType::IfStatement:
-			visitIf(dynamic_cast<IfStatement*>(node));
+			visitIf(static_cast<IfStatement*>(node));
 			break;
 		case Statement::StatementType::PrintStatement:
-			visitPrint(dynamic_cast<PrintStatement*>(node));
+			visitPrint(static_cast<PrintStatement*>(node));
 			break;
 		case Statement::StatementType::ReturnStatement:
-			visitReturn(dynamic_cast<ReturnStatement*>(node));
+			visitReturn(static_cast<ReturnStatement*>(node));
 			break;
 		case Statement::StatementType::Statements:
-			visitStatements(dynamic_cast<Statements*>(node));
+			visitStatements(static_cast<Statements*>(node));
 			break;
 		case Statement::StatementType::SwitchStatement:
-			visitSwitch(dynamic_cast<SwitchStatement*>(node));
+			visitSwitch(static_cast<SwitchStatement*>(node));
 			break;
 		case Statement::StatementType::ThrowStatement:
-			visitThrow(dynamic_cast<ThrowStatement*>(node));
+			visitThrow(static_cast<ThrowStatement*>(node));
 			break;
 		case Statement::StatementType::TryStatement:
-			visitTry(dynamic_cast<TryStatement*>(node));
+			visitTry(static_cast<TryStatement*>(node));
 			break;
 		case Statement::StatementType::TypeDeclaration:
 		case Statement::StatementType::TypeInference:		// type inference is essentially a type declaration
-			visitTypeDeclaration(dynamic_cast<TypeDeclaration*>(node));
+			visitTypeDeclaration(static_cast<TypeDeclaration*>(node));
 			break;
 		case Statement::StatementType::WhileStatement:
-			visitWhile(dynamic_cast<WhileStatement*>(node));
+			visitWhile(static_cast<WhileStatement*>(node));
 			break;
 	}
 }

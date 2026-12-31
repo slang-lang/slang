@@ -35,6 +35,7 @@ Namespace::~Namespace()
 		}
 
 		mMethods.remove(tmpMethod);
+		invalidateMethodIndex();
 		delete tmpMethod;
 	}
 
