@@ -11,6 +11,7 @@
 
 // Project includes
 #include <Core/Common/Exceptions.h>
+#include <Core/Designtime/Exceptions.h>
 #include <Core/VirtualMachine/VirtualMachine.h>
 
 // Extension includes
@@ -40,12 +41,14 @@ void PrototypeTest::process()
 	TEST(testBasicPrototypeWithInheritanceConstraint);
 	TEST(testBasicPrototypeWithObjectTest);
 	TEST(testFail_BasicPrototypeWithInheritanceConstraint);
+	TEST(testFail_NestedPrototype);
 	TEST(testFail_PrototypeAssignment);
 	TEST(testInheritFromPrototypeTest);
 	TEST(testPrototypeAsMember);
 	TEST(testPrototypeAsParameter);
 	TEST(testPrototypeAsPrototypedMember);
 	TEST(testPrototypeAsReturnValue);
+	TEST(testPrototypeCast);
 }
 
 void PrototypeTest::setup()
@@ -136,6 +139,20 @@ void PrototypeTest::testFail_BasicPrototypeWithInheritanceConstraint()
 	}
 }
 
+void PrototypeTest::testFail_NestedPrototype()
+{
+	try {
+		VirtualMachine vm;
+		TTHROWS(vm.runScriptFromFile("Tests/Prototypes/Fail_NestedPrototype.os"), Designtime::Exceptions::SyntaxError);
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
 void PrototypeTest::testFail_PrototypeAssignment()
 {
 	try {
@@ -200,6 +217,24 @@ void PrototypeTest::testPrototypeAsPrototypedMember()
 	}
 	catch ( std::exception& e ) {
 		// exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void PrototypeTest::testPrototypeCast()
+{
+	try {
+		VirtualMachine vm;
+#ifdef USE_SYSTEM_EXTENSION
+		vm.addExtension(new Slang::Extensions::LIBC::Extension());
+		vm.addExtension(new Slang::Extensions::System::SystemExtension());
+#endif
+		vm.runScriptFromFile("Tests/Prototypes/PrototypeCast.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
 		TFAIL(e.what());
 	}
 }

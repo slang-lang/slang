@@ -294,17 +294,33 @@ bool Tokenizer::isWhiteSpace(const std::string& token)
  * mergeOperators: merges all pairs of + or - operators together (i.e. '+' '+' become '++')
  * mergeOperators: merges all pairs of < or > operators together (i.e. '<' '<' become '<<')
  * mergeOperators: merges all pairs of [ or ] operators together (i.e. '[' ']' become '[]')
+ * note: the closing '>' '>' of a cast's target type (i.e. 'cast<List<string>>') are not merged
  */
 void Tokenizer::mergeOperators()
 {
 	TokenList tmp;
 	Token::Type::E lastType{ Token::Type::UNKNOWN };
 	TokenIterator token{ mTokens.begin() };
+	int castDepth{ 0 };		// number of currently open '<' inside of a cast's target type
 
 	// try to combine all compare tokens
 	while ( token != mTokens.end() ) {
 		bool changed{ false };
 		Token::Type::E activeType{ token->type() };
+
+		const bool insideCastType{ castDepth > 0 };
+		if ( activeType == Token::Type::COMPARE_LESS ) {
+			if ( insideCastType || (!tmp.empty() && tmp.back().type() == Token::Type::KEYWORD && tmp.back().content() == KEYWORD_CAST) ) {
+				++castDepth;
+			}
+		}
+		else if ( insideCastType && activeType == Token::Type::COMPARE_GREATER ) {
+			--castDepth;
+		}
+		else if ( activeType != Token::Type::IDENTIFIER && activeType != Token::Type::OPERATOR_SCOPE && activeType != Token::Type::COMMA ) {
+			// this token cannot be part of a type
+			castDepth = 0;
+		}
 
 		if ( (lastType == Token::Type::BITAND) && (activeType == Token::Type::BITAND) ) {
 			// && and
@@ -370,7 +386,7 @@ void Tokenizer::mergeOperators()
 			// ... and add AND instead
 			tmp.emplace_back( Token::Category::Operator, Token::Type::OPERATOR_SHIFT_LEFT, "<<", token->position() );
 		}
-		else if ( (lastType == Token::Type::COMPARE_GREATER) && (activeType == Token::Type::COMPARE_GREATER) ) {
+		else if ( !insideCastType && (lastType == Token::Type::COMPARE_GREATER) && (activeType == Token::Type::COMPARE_GREATER) ) {
 			// >>
 			changed = true;
 			// remove last added token ...

@@ -50,6 +50,9 @@ private:	// Tests
 	void testCyclicReference();
 	void testDefaultParameter();
 	void testEnum();
+	void testEnumWithoutSemicolon();
+	void testFail_EnumMissingValue();
+	void testFail_EnumOrder();
 	void testException();
 	void testFor();
 	void testForeach();

@@ -46,11 +46,16 @@ bool Analyser::buildEnum(BluePrintObject* symbol, const TokenList& tokens)
 	while ( token != tokens.end() ) {
 		expect(Token::Type::IDENTIFIER, token);
 
-		auto name = (token++)->content();
+		const auto position = token->position();
+		const auto name = (token++)->content();
 
-		if ( token->type() == Token::Type::ASSIGN ) {
-			expect(Token::Type::ASSIGN, token);
+		// the last entry does not need a trailing semicolon, so 'token' could already be at the end
+		if ( token != tokens.end() && token->type() == Token::Type::ASSIGN ) {
 			++token;
+
+			if ( token == tokens.end() ) {
+				throw Exceptions::SyntaxError("enum value expected but none found!", position);
+			}
 
 			expect(Token::Type::CONST_INTEGER, token);
 			value = (token++)->content();
@@ -61,7 +66,7 @@ bool Analyser::buildEnum(BluePrintObject* symbol, const TokenList& tokens)
 
 		// verify declaration order (this also prevents duplicate values)
 		if ( previous_value.toInt() >= value.toInt() ) {
-			throw Exceptions::SyntaxError("enum values have to be defined in ascending order", token->position());
+			throw Exceptions::SyntaxError("enum values have to be defined in ascending order", position);
 		}
 
 		previous_value = value;
@@ -79,16 +84,16 @@ bool Analyser::buildEnum(BluePrintObject* symbol, const TokenList& tokens)
 		entry->setParent(symbol);
 		symbol->define(name, entry);
 
-		if ( token->type() == Token::Type::COMMA ) {
+		if ( token == tokens.end() || token->type() == Token::Type::SEMICOLON ) {
+			// omitting the semicolon as last token is also allowed
+			return true;
+		}
+		else if ( token->type() == Token::Type::COMMA ) {
 			if ( lookahead(token) == tokens.end() ) {
 				throw Exceptions::SyntaxError("new enum value expected but none found!", token->position());
 			}
 
 			++token;
-		}
-		else if ( token->type() == Token::Type::SEMICOLON || token == tokens.end() ) {
-			// omitting the semicolon as last token is also allowed
-			return true;
 		}
 		else {
 			throw Exceptions::SyntaxError("unexpected token '" + token->content() + "' found", token->position());
