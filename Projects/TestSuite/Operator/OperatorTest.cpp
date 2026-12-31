@@ -45,8 +45,8 @@ void OperatorTest::process()
 	TEST(testBooleanOverloads_Less);
 	TEST(testBooleanOverloads_Less_Equal);
 	TEST(testBooleanOverloads_Unequal);
-	//FIXME: TEST(testEnumeration);
-	//FIXME: TEST(testIndexOperator);
+	TEST(testEnumeration);
+	TEST(testIndexOperator);
 	TEST(testInverseOperator);
 	TEST(testIsOperator);
 	TEST(testMathOverloadsWithNumbers);

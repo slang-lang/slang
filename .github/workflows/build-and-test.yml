@@ -1,0 +1,58 @@
+name: Build and test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [ Debug, Release ]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libfcgi-dev libjsoncpp-dev
+
+      # CMake/Dependencies.cmake holds machine specific paths and is not under
+      # version control, but the build does not configure without it.
+      - name: Write CMake/Dependencies.cmake
+        run: |
+          cat > CMake/Dependencies.cmake <<'EOF'
+          SET( BUILD_CURL_INC "/usr/include/x86_64-linux-gnu" )
+          SET( BUILD_CURL_LIB "/usr/lib/x86_64-linux-gnu" )
+          SET( JSON_INCLUDE_DIR "/usr/include/jsoncpp" )
+          EOF
+
+      - name: Configure
+        run: cmake -S . -B build -DBUILD=${{ matrix.build }}
+
+      - name: Build
+        run: cmake --build build --parallel "$(nproc)"
+
+      # The tests are looked up relative to the working directory, and imports
+      # are resolved through SLANG_LIBRARY (TestSuite ignores its -l option).
+      - name: Run TestSuite
+        working-directory: Projects/TestSuite
+        env:
+          SLANG_LIBRARY: ${{ github.workspace }}/Projects/Library
+        run: ${{ github.workspace }}/build/bin/TestSuite/TestSuite

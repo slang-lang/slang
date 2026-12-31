@@ -215,9 +215,11 @@ int main( int argc, const char* argv[] )
 
 		if ( !executed && !show ) {
 			std::cout << "could not find fixture '" << toRun << "'!" << std::endl;
+
+			return 1;
 		}
 
-		return 0;
+		return result.Failed > 0 ? 1 : 0;
 	}
 	catch ( Runtime::ControlFlow::E &e ) {
 		if ( e != Runtime::ControlFlow::ExitProgram ) {

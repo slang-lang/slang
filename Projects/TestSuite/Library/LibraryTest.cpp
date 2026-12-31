@@ -39,11 +39,11 @@ void LibraryTest::process()
 	TEST(testSystemCharacter);
 	TEST(testSystemCharacterIterator);
 	TEST(testSystemCollectionsDoubleLinkedList);
-	//FIXME: TEST(testSystemCollectionsIterator);
-	//FIXME: TEST(testSystemCollectionsList);
-	//FIXME: TEST(testSystemCollectionsMap);
+	TEST(testSystemCollectionsIterator);
+	TEST(testSystemCollectionsList);
+	TEST(testSystemCollectionsMap);
 	TEST(testSystemCollectionsPair);
-	//FIXME: TEST(testSystemCollectionsQueue);
+	TEST(testSystemCollectionsQueue);
 	TEST(testSystemCollectionsSet);
 	TEST(testSystemCollectionsStack);
 	TEST(testSystemCollectionsVector);
