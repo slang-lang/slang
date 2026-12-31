@@ -33,16 +33,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcurl4-openssl-dev libfcgi-dev libjsoncpp-dev
 
-      # CMake/Dependencies.cmake holds machine specific paths and is not under
-      # version control, but the build does not configure without it.
-      - name: Write CMake/Dependencies.cmake
-        run: |
-          cat > CMake/Dependencies.cmake <<'EOF'
-          SET( BUILD_CURL_INC "/usr/include/x86_64-linux-gnu" )
-          SET( BUILD_CURL_LIB "/usr/lib/x86_64-linux-gnu" )
-          SET( JSON_INCLUDE_DIR "/usr/include/jsoncpp" )
-          EOF
-
       - name: Configure
         run: cmake -S . -B build -DBUILD=${{ matrix.build }}
 

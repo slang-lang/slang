@@ -13,7 +13,7 @@ libfind_pkg_check_modules(JSON_PKGCONF jsoncpp)
 # Include dir
 find_path(
     JSON_INCLUDE_DIR
-    NAMES json/features.h
+    NAMES json/json.h # json/features.h was renamed in newer jsoncpp versions
     PATH_SUFFIXES jsoncpp
     PATHS ${JSON_PKGCONF_INCLUDE_DIRS} # /usr/include/jsoncpp/json
 )
