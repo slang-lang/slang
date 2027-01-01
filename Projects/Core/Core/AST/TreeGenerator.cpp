@@ -2452,6 +2452,29 @@ std::string TreeGenerator::resolveType(const TokenIterator& token, const std::st
 	//return "";	// unreachable code
 }
 
+/*
+ * locals and parameters hide the members of the surrounding object, but not its methods if they are called
+ */
+bool TreeGenerator::isLocal(const TokenIterator& token, const IScope* base) const
+{
+    auto next = token;
+    if ( (++next)->type() == Token::Type::PARENTHESIS_OPEN ) {
+        return false;
+    }
+
+    for ( const IScope* scope = base; scope != nullptr; scope = scope->getEnclosingScope() ) {
+        if ( scope->resolve(token->content(), true, Visibility::Designtime) != nullptr ) {
+            return true;
+        }
+
+        if ( scope == mMethod ) {
+            break;  // don't look outside of the current method
+        }
+    }
+
+    return false;
+}
+
 SymbolExpression* TreeGenerator::resolveWithExceptions(TokenIterator& token, IScope* base) const
 {
     SymbolExpression* exp = resolve(token, base, false, Visibility::Public);
@@ -2464,7 +2487,7 @@ SymbolExpression* TreeGenerator::resolveWithExceptions(TokenIterator& token, ISc
 
 SymbolExpression* TreeGenerator::resolveWithThis(TokenIterator& token, IScope* base) const
 {
-    if ( mThis ) {
+    if ( mThis && !isLocal(token, base) ) {
         // every class-method has a "this" local that points to the object's blueprint
         // resolve symbol by using the "this" identifier (without exceptions so that we can try to resolve another time)
         SymbolExpression* exp = resolve(token, mThis, true, Visibility::Private);

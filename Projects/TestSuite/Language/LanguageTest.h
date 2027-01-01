@@ -60,6 +60,7 @@ private:	// Tests
 	void testExceptionCleanup();
 	void testDefaultParameters();
 	void testForeachException();
+	void testHideMembers();
 	void testIf();
 	void testIncompleteBooleanEvaluation();
 	void testInfixOperator();
