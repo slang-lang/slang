@@ -103,8 +103,8 @@ public object MysqlConnection {
 			queryStr = mysql_real_escape_string( mHandle, queryStr );
 		}
 
-		int error = mysql_query( mHandle, queryStr );
-		if ( error ) {
+		int errorCode = mysql_query( mHandle, queryStr );
+		if ( errorCode ) {
 			// error while query execution
 			throw new MysqlException( mysql_error( mHandle ) );
 		}
