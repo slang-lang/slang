@@ -69,6 +69,7 @@ void LanguageTest::process()
 	TEST(testForeachException);
 	TEST(testForeach);
 	TEST(GlobalVariableTest);
+	TEST(testHideMembers);
 	TEST(testIf);
 	TEST(testIncompleteBooleanEvaluation);
 	TEST(testInfixOperator);
@@ -487,6 +488,20 @@ void LanguageTest::testForeachException()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/ForeachException.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testHideMembers()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/HideMembersTest.os");
 
 		// automatic success
 	}
