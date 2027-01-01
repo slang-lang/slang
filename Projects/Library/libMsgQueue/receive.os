@@ -14,4 +14,6 @@ public int Main( int argc, string args )
 
     var queue = new MsgQueue( cast<int>( params[ 0 ].Key ), true );
     print( "Received '" + queue.Receive( true ) + "'" );
+
+    return 0;
 }

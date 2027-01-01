@@ -59,6 +59,155 @@ void TreeGenerator::collectScopeTokens(TokenIterator& token, TokenList& tokens) 
 	expect(Token::Type::BRACKET_CURLY_CLOSE, token);
 }
 
+/*
+ * determines how the execution of the given node can end
+ */
+TreeGenerator::Completion TreeGenerator::analyseCompletion(const Node* node) const
+{
+	const auto* statement = dynamic_cast<const Statement*>(node);
+	if ( statement == nullptr ) {
+		// empty statement or expression
+		return Completion(true);
+	}
+
+	switch ( statement->getStatementType() ) {
+		case Statement::StatementType::BreakStatement:
+			return Completion(false, true);
+		case Statement::StatementType::ContinueStatement:
+			return Completion(false, false, true);
+		case Statement::StatementType::ExitStatement:
+		case Statement::StatementType::ReturnStatement:
+		case Statement::StatementType::ThrowStatement:
+			return Completion();
+		case Statement::StatementType::ForStatement: {
+			const auto* loop = dynamic_cast<const ForStatement*>(statement);
+
+			return analyseLoop(loop->mCondition, loop->mStatement);
+		}
+		case Statement::StatementType::IfStatement: {
+			const auto* branch = dynamic_cast<const IfStatement*>(statement);
+
+			auto result = analyseCompletion(branch->mIfBlock);
+			result.merge(analyseCompletion(branch->mElseBlock));
+			return result;
+		}
+		case Statement::StatementType::Statements:
+			return analyseStatements(dynamic_cast<const Statements*>(statement));
+		case Statement::StatementType::SwitchStatement:
+			return analyseSwitch(dynamic_cast<const SwitchStatement*>(statement));
+		case Statement::StatementType::TryStatement:
+			return analyseTry(dynamic_cast<const TryStatement*>(statement));
+		case Statement::StatementType::WhileStatement: {
+			const auto* loop = dynamic_cast<const WhileStatement*>(statement);
+
+			return analyseLoop(loop->mCondition, loop->mStatement);
+		}
+		default:
+			// this includes foreach, because its collection can be empty
+			return Completion(true);
+	}
+}
+
+/*
+ * a loop without condition or with a literal 'true' as condition can only be left by a break statement
+ */
+TreeGenerator::Completion TreeGenerator::analyseLoop(const Node* condition, const Node* body) const
+{
+	const auto* literal = dynamic_cast<const BooleanLiteralExpression*>(condition);
+	const bool isEndless = condition == nullptr || (literal != nullptr && literal->mValue.toBool());
+
+	return Completion(!isEndless || analyseCompletion(body).mBreak);
+}
+
+TreeGenerator::Completion TreeGenerator::analyseStatements(const Statements* statements) const
+{
+	Completion result(true);
+
+	if ( statements != nullptr ) {
+		for ( const auto* node : statements->mNodes ) {
+			if ( !result.mNormal ) {
+				// the remaining statements are unreachable
+				break;
+			}
+
+			result.mNormal = false;
+			result.merge(analyseCompletion(node));
+		}
+	}
+
+	return result;
+}
+
+/*
+ * break leaves the switch, continue evaluates it again, so neither of them affects a surrounding loop
+ */
+TreeGenerator::Completion TreeGenerator::analyseSwitch(const SwitchStatement* statement) const
+{
+	Completion result;
+
+	for ( const auto* caseStatement : statement->mCaseStatements ) {
+		result.merge(analyseStatements(caseStatement->mCaseBlock));
+	}
+
+	if ( statement->mDefaultStatement != nullptr || !coversAllEnumValues(statement) ) {
+		result.merge(analyseStatements(statement->mDefaultStatement));
+	}
+
+	return Completion(result.mNormal || result.mBreak);
+}
+
+TreeGenerator::Completion TreeGenerator::analyseTry(const TryStatement* statement) const
+{
+	auto result = analyseStatements(statement->mTryBlock);
+
+	if ( statement->mCatchStatements.empty() ) {
+		// a try-block without catch statements swallows all exceptions and continues after it
+		result.mNormal = true;
+	}
+
+	for ( const auto* catchStatement : statement->mCatchStatements ) {
+		result.merge(analyseStatements(catchStatement->mStatements));
+	}
+
+	// control flow changes in a finally-block replace those of the try- and catch-blocks
+	auto finallyResult = analyseStatements(statement->mFinallyBlock);
+	if ( finallyResult.mNormal ) {
+		finallyResult.mNormal = false;
+		finallyResult.merge(result);
+	}
+
+	return finallyResult;
+}
+
+bool TreeGenerator::coversAllEnumValues(const SwitchStatement* statement) const
+{
+	const auto* expression = dynamic_cast<const Expression*>(statement->mExpression);
+	if ( expression == nullptr ) {
+		return false;
+	}
+
+	const Designtime::BluePrintObject* blueprint = mRepository->findBluePrintObject(expression->getResultType());
+	if ( blueprint == nullptr || !blueprint->isEnumeration() ) {
+		return false;
+	}
+
+	std::set<std::string> values;
+	for ( const auto* caseStatement : statement->mCaseStatements ) {
+		const auto* symbol = dynamic_cast<const SymbolExpression*>(caseStatement->mCaseExpression);
+		if ( symbol != nullptr ) {
+			values.insert(symbol->innerName());
+		}
+	}
+
+	for ( auto it = blueprint->beginSymbols(); it != blueprint->endSymbols(); ++it ) {
+		if ( values.find(it->first) == values.end() ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
 Node* TreeGenerator::expression(TokenIterator& start)
 {
 	auto* expression = parseCondition(start);
@@ -80,7 +229,7 @@ Node* TreeGenerator::expression(TokenIterator& start)
 	}
 }
 
-void TreeGenerator::finalize()
+void TreeGenerator::finalize(const Statements* statements)
 {
 	if ( !mThrownExceptions.empty() && !mMethod->throws() ) {
 		// this method is not marked as 'throwing', but it throws uncaught exceptions
@@ -96,15 +245,14 @@ void TreeGenerator::finalize()
 		throw Common::Exceptions::ControlFlowException("'" + mMethod->getFullScopeName() + "' throws " + exceptions + " exception(s) although it is not marked with 'throws'");
 	}
 
-	// verify return statement existence
-	if ( mMethod->QualifiedTypename() != Designtime::VoidType::TYPENAME
-		 && (mControlFlow != Runtime::ControlFlow::Return && mControlFlow != Runtime::ControlFlow::Throw) ) {
+	// verify that the end of a non-void method cannot be reached without a return statement
+	if ( mMethod->QualifiedTypename() != Designtime::VoidType::TYPENAME && analyseStatements(statements).mNormal ) {
 		Token last;
 		if ( !mMethod->getTokens().empty() ) {
 			last = mMethod->getTokens().back();
 		}
 
-		throw Designtime::Exceptions::SyntaxError("return statement missing in '" + mMethod->getFullScopeName() + "'", last.position());
+		throw Designtime::Exceptions::SyntaxError("return statement missing on at least one path through '" + mMethod->getFullScopeName() + "'", last.position());
 	}
 
 	// pop tokens;
@@ -162,7 +310,7 @@ Statements* TreeGenerator::generateAST(const Common::Method* method)
 	// generate AST
 	Statements* statements = generate(method->getTokens());
 
-	finalize();
+	finalize(statements);
 
 	return statements;
 }

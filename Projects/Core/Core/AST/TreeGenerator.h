@@ -70,6 +70,31 @@ private: // Generator
 
 	Statements* generateAST(const Common::Method* method);
 
+private: // Control flow analysis
+	// describes how the execution of a statement can end (apart from leaving the method or program)
+	struct Completion {
+		explicit Completion(bool normal = false, bool breaks = false, bool continues = false)
+		: mNormal(normal), mBreak(breaks), mContinue(continues)
+		{ }
+
+		void merge(const Completion& other) {
+			mNormal |= other.mNormal;
+			mBreak |= other.mBreak;
+			mContinue |= other.mContinue;
+		}
+
+		bool mNormal;		// continues with the next statement
+		bool mBreak;		// leaves the surrounding loop or switch
+		bool mContinue;		// continues the surrounding loop or switch
+	};
+
+	Completion analyseCompletion(const Node* node) const;
+	Completion analyseLoop(const Node* condition, const Node* body) const;
+	Completion analyseStatements(const Statements* statements) const;
+	Completion analyseSwitch(const SwitchStatement* statement) const;
+	Completion analyseTry(const TryStatement* statement) const;
+	bool coversAllEnumValues(const SwitchStatement* statement) const;
+
 private: // Execution
 	void collectScopeTokens(TokenIterator& token, TokenList& tokens) const;
 
@@ -165,7 +190,7 @@ private: // Execution
 	// }
 
 private:	// Initialization
-	void finalize();
+	void finalize(const Statements* statements);
 	void initialize(Common::Method* method);
 
 private: // Generator

@@ -14,4 +14,6 @@ public int Main( int argc, string args )
 
     var ipc = new IPCService( cast<int>( params[ 0 ].Key ), "", false );
     ipc.send( cast<int>( params[ 0 ].Key ), params[ 1 ].Key + LINEBREAK );
+
+    return 0;
 }

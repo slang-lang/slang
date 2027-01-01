@@ -14,4 +14,6 @@ public int Main( int argc, string args )
 
     var ipc = new IPCService( cast<int>( params[ 0 ].Key ), "", true );
     print( "Received '" + cast<string>( ipc.receive( true ) ) + "'" );
+
+    return 0;
 }
