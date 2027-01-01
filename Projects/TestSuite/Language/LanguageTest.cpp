@@ -80,6 +80,8 @@ void LanguageTest::process()
 	TEST(testParameters);
 	TEST(testPostfixOperator);
 	TEST(testPrint);
+	TEST(testReturnMissing);
+	TEST(testReturnPaths);
 	TEST(testSanityChecker);
 	TEST(testScope);
 	TEST(testScopeCleanup);
@@ -659,6 +661,68 @@ void LanguageTest::testPrint()
 	try {
 		VirtualMachine vm;
 		vm.runScriptFromFile("Tests/Language/PrintTest.os");
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testReturnMissing()
+{
+	try {
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_Break.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_Catch.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_ElseIf.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_Foreach.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_If.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_Switch.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_SwitchBreak.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_Try.os"), Common::Exceptions::Exception);
+		}
+		{
+			VirtualMachine vm;
+			TTHROWS(vm.runScriptFromFile("Tests/Language/ReturnMissing_While.os"), Common::Exceptions::Exception);
+		}
+
+		// automatic success
+	}
+	catch ( std::exception& e ) {
+		// unexpected exception has been thrown: test failed!
+		TFAIL(e.what());
+	}
+}
+
+void LanguageTest::testReturnPaths()
+{
+	try {
+		VirtualMachine vm;
+		vm.runScriptFromFile("Tests/Language/ReturnPaths.os");
 
 		// automatic success
 	}

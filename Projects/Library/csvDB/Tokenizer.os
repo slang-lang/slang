@@ -203,6 +203,9 @@ public object Tokenizer {
 				}
 			}
 		}
+
+		// end of input reached
+		return Token null;
 	}
 
 	private bool hasNext() const {

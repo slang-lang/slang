@@ -91,6 +91,7 @@ public object RepeaterDecorator extends Decorator {
             return Status;
         }
 
-
+        // TODO: repeat child
+        return Status;
     }
 }

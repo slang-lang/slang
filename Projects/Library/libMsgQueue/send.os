@@ -14,4 +14,6 @@ public int Main( int argc, string args )
 
     var queue = new MsgQueue( cast<int>( params[ 0 ].Key ) );
     queue.Send( params[ 1 ].Key + LINEBREAK );
+
+    return 0;
 }

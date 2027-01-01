@@ -72,6 +72,8 @@ private:	// Tests
 	void testParameters();
 	void testPostfixOperator();
 	void testPrint();
+	void testReturnMissing();
+	void testReturnPaths();
 	void testSanityChecker();
 	void testScope();
 	void testScopeCleanup();

@@ -135,6 +135,9 @@ public object Tokenizer {
 				}
 			}
 		}
+
+		// end of input reached
+		return Token null;
 	}
 
 	private bool isCharacter( string char ) const {

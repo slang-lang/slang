@@ -82,6 +82,8 @@ public object Order {
 
             return false;
         }
+
+        return false;
     }
 
     public bool hasOpenJobs() const {
